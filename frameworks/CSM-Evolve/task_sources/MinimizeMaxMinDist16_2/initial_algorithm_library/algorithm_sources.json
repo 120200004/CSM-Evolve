@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "source_type": "user_supplied_and_task_generated",
+  "algorithm_count": 15,
+  "algorithms": [
+    {
+      "file": "algorithms/initial_01_firefly.py",
+      "attachment_id": "3571f24d-02e5-4d6b-b308-cea3d46b3f47"
+    },
+    {
+      "file": "algorithms/initial_02_cmaes.py",
+      "attachment_id": "5bc9b975-5375-4854-a1ed-1fa7ae23a150"
+    },
+    {
+      "file": "algorithms/initial_03_hybrid_distance.py",
+      "attachment_id": "f2fa235f-8e97-4491-8590-8c10d67aa3a1"
+    },
+    {
+      "file": "algorithms/initial_04_simulated_annealing.py",
+      "attachment_id": "cc829221-2453-4f79-a3e1-cc570e818e9a"
+    },
+    {
+      "file": "algorithms/initial_05_farthest_point.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_06_sobol_powell.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_07_latin_hypercube.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_08_repulsion.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_09_annealing.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_10_halton_relax_anneal.py",
+      "source_reference": "Adapted from user supplied Halton and annealing code"
+    },
+    {
+      "file": "algorithms/initial_11_particle_swarm.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_12_coordinate_search.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_13_multistart_basin.py",
+      "source_reference": "Adapted from user supplied basin hopping code"
+    },
+    {
+      "file": "algorithms/initial_14_targeted_ils.py",
+      "source_reference": "Adapted from user supplied iterated local search code"
+    },
+    {
+      "file": "algorithms/initial_15_smooth_refine.py",
+      "source_reference": "Adapted from user supplied smooth optimization code"
+    }
+  ]
+}

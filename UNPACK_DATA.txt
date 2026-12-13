@@ -1,0 +1,21 @@
+This submission package contains the source code, configurations, demonstration inputs,
+and the data manifest. It DOES NOT include the seven run-level data archives
+(release_package/data/raw/*.zip, about 1.07 GB), which are omitted here because of the
+submission size limit.
+
+To restore the full archive:
+  1. Obtain the seven archives from the authors on request (available to reviewers through
+     an anonymized link) or, after acceptance, from the permanent DOI release.
+  2. Place them in release_package/data/raw/ and extract each one in that same directory.
+     Each internal ZIP already contains its module directory; do not add another level.
+  3. From the release_package directory run:
+       python -B scripts/verify_release.py --with-data
+       python -B scripts/recompute_search_activity.py
+
+Without the archives, run:
+  python -B scripts/verify_release.py
+which checks the 692 source hashes, Python syntax, JSON validity, and the demonstration
+inputs. It does not call any model and does not rerun the searches.
+
+The manifest (data/MANIFEST.json) registers all 42,072 raw files, including 1,784
+search-activity records. See data/README.md for the data layout.

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "problem": "circle_packing_square_26",
+  "algorithms": {
+    "algorithm_count": 15,
+    "algorithms": [
+      "n26_algorithms/initial_01_hexagonal_local_optimization.py",
+      "n26_algorithms/initial_04_random_encoded_local_search.py",
+      "n26_algorithms/initial_05_random_genetic_local_search.py",
+      "n26_algorithms/initial_06_hexagonal_scipy_refinement_variant.py",
+      "n26_algorithms/initial_07_hexagonal_voronoi_refinement.py",
+      "n26_algorithms/initial_08_hybrid_hexagonal_neighbor_search.py",
+      "n26_algorithms/initial_09_random_encoded_numpy_search.py",
+      "n26_algorithms/initial_10_hexagonal_scipy_search_variant.py",
+      "n26_algorithms/initial_11_random_rbf_refinement.py",
+      "n26_algorithms/initial_12_hexagonal_diversity_search.py",
+      "n26_algorithms/initial_13_boundary_hex_refinement.py",
+      "n26_algorithms/initial_14_adaptive_relaxation.py",
+      "n26_algorithms/initial_15_corner_seed_search.py",
+      "n26_algorithms/initial_16_hybrid_local_search.py",
+      "n26_algorithms/initial_17_density_guided_search.py"
+    ]
+  }
+}

@@ -1,0 +1,768 @@
+{
+  "orig_particle_swarm_optimization": {
+    "algorithm_name": "orig_particle_swarm_optimization",
+    "algorithm_type": "Discrete Particle Swarm Optimization with swap-sequence velocity and order crossover",
+    "core_idea": "Maintain a swarm of candidate tours (particles). Each particle updates its velocity as a list of swap operations derived from differences to its personal best and the global best tour. Position update applies a subset of these swaps. Additional mechanisms include adaptive inertia weight decay, random perturbation every 20 iterations, and a fallback to order crossover for position update.",
+    "characteristics": [
+      "Velocity is a list of index-pair swaps (discrete, not continuous)",
+      "Velocity update uses probabilistic selection between cognitive and social components",
+      "Position update applies up to 10 swaps from the velocity list",
+      "Adaptive inertia weight w decays from 0.9 by factor 0.99 per iteration, clamped at 0.4",
+      "Random perturbation applied to 10% of particles every 20 iterations",
+      "Order crossover operator defined but not used in main loop (only swap-sequence operator is used)",
+      "Particle count = min(30, n*5), iterations = min(200, n*20)",
+      "Validation of path after every position update"
+    ],
+    "advantages": [
+      "Simple discrete representation suitable for permutation problems",
+      "Adaptive inertia weight helps balance exploration and exploitation over time",
+      "Random perturbation mechanism helps escape local optima",
+      "Path validation ensures feasibility after each update"
+    ],
+    "disadvantages": [
+      "Velocity length is capped at 10 swaps, limiting the magnitude of change per iteration",
+      "Order crossover operator is defined but never called in the main loop (dead code)",
+      "No explicit diversity preservation mechanism beyond random perturbation",
+      "Swarm size and iteration count scale linearly with n, may be insufficient for large n",
+      "Velocity update uses a fixed probability ratio c1/(c1+c2) = 0.5, not adaptive"
+    ],
+    "time_complexity": "O(iterations * particle_count * n^2) because each get_swap_sequence call scans O(n^2) to find differences, and calculate_distance is O(n). With iterations = min(200, n*20) and particle_count = min(30, n*5), worst-case O(n^4) for large n.",
+    "space_complexity": "O(particle_count * n) for storing positions, best positions, and velocities. With particle_count = min(30, n*5), worst-case O(n^2).",
+    "implementation_complexity": "Medium: 10 functions, 214 lines, moderate use of helper functions and classes, but some dead code and redundant validation.",
+    "combination_potential": "Can be combined with local search (e.g., 2-opt) as a post-processing step to refine solutions. The swap-sequence velocity representation is compatible with any permutation-based improvement heuristic.",
+    "exploration_exploitation_balance": "Exploration via random perturbation (10% of particles every 20 iterations) and decaying inertia weight (w from 0.9 to 0.4). Exploitation via attraction to personal and global best positions through swap-sequence velocity. The balance shifts from exploration to exploitation as w decreases.",
+    "parameter_sensitivity": "Particle count and iteration count scale with n (min(30, n*5) and min(200, n*20)), so they are not independent. Inertia weight decay rate (0.99) and clamping (0.4) affect convergence speed. Perturbation probability (0.1) and interval (20) influence diversity. Velocity cap (10) limits step size.",
+    "convergence_behavior": "Expected to converge quickly on small instances due to strong social attraction, but may stagnate on larger instances due to limited velocity length and lack of crossover usage. Random perturbations provide occasional jumps to escape local optima.",
+    "suitable_problem_scales": "Best for n <= 100 due to O(n^4) worst-case time. For n > 100, the fixed iteration cap (200) and particle count cap (30) may lead to insufficient search.",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:09:38",
+    "profile_quality": "llm_generated"
+  },
+  "orig_artificial_bee_colony": {
+    "algorithm_name": "orig_artificial_bee_colony",
+    "algorithm_type": "Swarm intelligence (Artificial Bee Colony) with TSP-specific neighborhood operators",
+    "core_idea": "Maintains a population of food sources (permutations) and iterates through employed bee, onlooker bee, and scout bee phases. Each bee generates a candidate solution via a combination of 2-opt (70% probability) or insertion (30% probability) neighborhood moves, with occasional information exchange from a partner solution (30% probability). Greedy selection retains better solutions. Scout phase abandons solutions exceeding a trial limit.",
+    "characteristics": [
+      "Population size = min(50, n*5), employed bees = onlooker bees = colony_size//2",
+      "Max cycles = min(200, n*20), trial limit = max(10, n*2) with adaptive decay (limit *= 0.95 every 20 cycles)",
+      "Neighborhood search uses 2-opt (70%) or insertion (30%) with 30% chance of partner-based city exchange",
+      "Fitness = 1/(distance + 1e-10), selection via roulette wheel in onlooker phase",
+      "Scout phase replaces the food source with the highest trial count when it exceeds limit",
+      "Includes validation function that checks path length, uniqueness, and city range"
+    ],
+    "advantages": [
+      "Combines multiple neighborhood operators (2-opt and insertion) to diversify local search",
+      "Adaptive trial limit gradually reduces over cycles to intensify search",
+      "Information exchange between solutions can help escape local optima",
+      "Population size and cycle count scale with problem size (n) to handle larger instances"
+    ],
+    "disadvantages": [
+      "No explicit pheromone or memory structure; relies solely on population diversity",
+      "Neighborhood search may produce invalid paths (handled by reinitialization, which wastes evaluations)",
+      "Roulette wheel selection may cause premature convergence if fitness differences are large",
+      "Scout phase only replaces the worst solution, not the most exhausted one (uses max trial count)",
+      "No local search refinement after the main loop; final solution may be suboptimal"
+    ],
+    "time_complexity": "O(max_cycles * colony_size * n) per cycle, where max_cycles = min(200, n*20) and colony_size = min(50, n*5). In worst case O(n^3) for large n due to n*20 cycles and n*5 colony size, each evaluating distance in O(n).",
+    "space_complexity": "O(colony_size * n) for storing food sources and fitness values, plus O(n) for temporary paths. Overall O(n^2) in worst case.",
+    "implementation_complexity": "Medium: 5 functions, moderate control flow (three phases, adaptive limit), but no advanced data structures or recursion.",
+    "combination_potential": "Can be combined with 2-opt local search as a post-processing step to refine the best solution. The neighborhood_search function could be replaced or augmented with other operators (e.g., swap, Or-opt). The population-based framework is compatible with crossover operators from genetic algorithms.",
+    "exploration_exploitation_balance": "Exploration: random partner selection, 2-opt/insertion operators, scout phase reinitialization, and adaptive limit decay. Exploitation: greedy selection, roulette wheel focusing on high-fitness solutions, and information exchange from partner. The balance is static except for limit decay.",
+    "parameter_sensitivity": "colony_size and max_cycles scale with n, affecting runtime and solution quality. limit controls abandonment rate; too low causes frequent reinitialization, too high reduces exploration. The 0.7/0.3 operator ratio and 0.3 exchange probability are fixed and may not suit all problems.",
+    "convergence_behavior": "Converges quickly in early cycles due to greedy selection and roulette wheel, but may stagnate if population diversity drops. Scout phase provides occasional diversity injection. Adaptive limit decay intensifies search over time. No guarantee of convergence to global optimum.",
+    "suitable_problem_scales": "Small to medium (n up to ~200) due to O(n^3) worst-case complexity. For larger n, the fixed max_cycles=200 and colony_size=50 cap may limit exploration.",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:09:59",
+    "profile_quality": "llm_generated"
+  },
+  "orig_genetic_algorithm": {
+    "algorithm_name": "orig_genetic_algorithm",
+    "algorithm_type": "Multi-operator Genetic Algorithm with Adaptive Mutation (named genetic_algorithm)",
+    "core_idea": "Initializes a population of random tours, then iteratively applies selection (roulette wheel), crossover (ordered or partially-mapped with fixed 0.7 probability), mutation (one of three operators: swap, inversion, scramble, with probability mutation_rate), and elitism (top 10% preserved). Mutation rate decays by 5% every 50 generations to shift from exploration to exploitation. Final solution validated for completeness.",
+    "characteristics": [
+      "Population size = min(100, n*10); generations = min(500, n*50)",
+      "Elitism: top 10% of population directly copied to next generation",
+      "Roulette wheel selection based on fitness = 1 / (distance + 1e-10)",
+      "Two crossover operators: ordered crossover (OX) with probability 0.7 when crossover occurs, else partially-mapped crossover (PMX)",
+      "Three mutation operators: swap, inversion, scramble, chosen uniformly",
+      "Adaptive mutation rate: mutation_rate = max(0.01, mutation_rate * 0.95) every 50 generations",
+      "Path validation (complete set of cities, no duplicates) after each generation on best solution",
+      "Fitness calculation computes full tour distance each time (O(n))"
+    ],
+    "advantages": [
+      "Multiple crossover and mutation operators increase genetic diversity and reduce premature convergence",
+      "Elitism guarantees the best solution found is never lost",
+      "Adaptive decay of mutation rate balances exploration early and exploitation later",
+      "Validation step ensures feasibility of the final solution"
+    ],
+    "disadvantages": [
+      "Fixed crossover probability (0.7) and fixed bias toward OX (0.7) may not adapt to problem structure",
+      "Roulette wheel selection can be inefficient when fitness values are very close (typical in TSP with 1/distance scaling)",
+      "No diversity preservation mechanism (e.g., sharing, crowding) beyond mutation",
+      "Population size and generations scale linearly with n, leading to O(n^3) time for large n",
+      "Mutation rate decay schedule (every 50 generations, factor 0.95) is heuristic and may be too aggressive or too slow depending on problem"
+    ],
+    "time_complexity": "O(n^3) asymptotic: generations = O(n) (min(500, n*50)), population_size = O(n) (min(100, n*10)), per-generation fitness evaluation O(population_size * n) = O(n^2), and per-generation offspring generation O(population_size * n) = O(n^2), totaling O(n^3). For n ≤ 100, constant factors dominate (generations ≤ 500, population ≤ 100).",
+    "space_complexity": "O(n^2): population of size population_size stores n-length lists (intrusive), plus temporary arrays for new population and mappings. For n large, population_size ≈ n*10, so O(n^2).",
+    "implementation_complexity": "High: 11 functions, code complexity score 209 (McCabe), multiple operators (2 crossover, 3 mutation), adaptive parameter logic, validation, and modular design observed in the code.",
+    "combination_potential": "Compatible with local search (e.g., 2-opt) as a post-optimization step on final elite or during evaluation; selection method can be replaced (e.g., tournament); additional crossover or mutation operators can be added; the loop structure allows easy integration of new operators without changing core flow.",
+    "exploration_exploitation_balance": "Exploration driven by high initial mutation rate (0.1), multiple mutation operators, and crossover generating new combinations. Exploitation via elitism, roulette selection biasing fitter individuals, and adaptive mutation rate decay (reduces random changes over time). The balance shifts from exploration to exploitation as generations progress.",
+    "parameter_sensitivity": "mutation_rate (initial 0.1) strongly affects search diversity; decay factor (0.95) and decay interval (50 generations) control exploration duration; crossover probability (0.7) determines how often recombination occurs; population_size and generations scale with n, affecting runtime and solution quality directly.",
+    "convergence_behavior": "With elitism, best fitness monotonic non-decreasing. Adaptive mutation rate reduces exploration, so the algorithm likely converges to a local optimum. Multiple crossovers and mutations may avoid premature convergence for moderate n, but no guarantee of global optimum. The gap metric (distance to known optimum) is not fixed but expected to improve with more generations/population.",
+    "suitable_problem_scales": "n ≤ 500 (small to medium) due to O(n^3) time complexity; for n=500, generations=500, population=500, operations ~125 million, acceptable on modern hardware. For n=1000, population=1000, operations ~500 million, may be slow. For n < 100, the scaling limits (pop=100, gen=500) keep runtime low.",
+    "hyperparameters": [
+      {
+        "name": "mutation_rate",
+        "value": "0.1",
+        "impact": "Controls search diversity and convergence speed",
+        "type": "float",
+        "typical_range": "0.01-0.2",
+        "source": "regex_assignment",
+        "description": "Probability that a candidate tour is mutated"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:10:21",
+    "profile_quality": "llm_generated"
+  },
+  "orig_simulated_annealing": {
+    "algorithm_name": "orig_simulated_annealing",
+    "algorithm_type": "Simulated Annealing with adaptive cooling and multi-neighborhood search",
+    "core_idea": "Iteratively improves a TSP tour by accepting better solutions and probabilistically accepting worse ones to escape local optima, using a temperature schedule that decreases over time. The implementation uses three neighborhood operators (2-opt, swap, insert) selected probabilistically, and includes an adaptive cooling mechanism that accelerates cooling when no improvement is found.",
+    "characteristics": [
+      "Uses three neighborhood operators: 2-opt (60% probability), swap (30%), insert (10%)",
+      "Adaptive cooling: temperature multiplied by alpha (0.90) if improved, else by 0.95 (faster cooling)",
+      "Early termination via consecutive_rejects threshold (max 100)",
+      "Path validation before each acceptance to ensure legality",
+      "Fixed max_iterations = min(1000, n*10) and iterations_per_temperature = min(50, n)",
+      "Initial temperature fixed at 1000.0, final temperature at 1e-8",
+      "Random initial solution (shuffled identity permutation)"
+    ],
+    "advantages": [
+      "Multiple neighborhood operators provide diverse search moves, reducing chance of getting stuck",
+      "Adaptive cooling prevents wasted iterations when no progress is made",
+      "Path validation ensures only legal tours are considered, avoiding invalid solutions",
+      "Early termination on consecutive rejects saves computation on unpromising runs"
+    ],
+    "disadvantages": [
+      "Fixed initial temperature (1000.0) may be too high or low for different problem scales",
+      "Max iterations capped at 1000 regardless of problem size (n*10 for n<100), limiting search for large instances",
+      "No restart mechanism if stuck in local optimum; only early termination",
+      "Random initial solution may lead to poor starting quality, increasing convergence time",
+      "Consecutive_rejects counter increments on both invalid paths and rejected moves, conflating two different failure modes"
+    ],
+    "time_complexity": "O(max_iterations * iterations_per_temperature * n) = O(min(1000, n*10) * min(50, n) * n) = O(n^2) for n <= 100, O(n) for n > 100 (since max_iterations=1000, iterations_per_temperature=50). Each iteration evaluates a neighbor (O(n) distance calculation) and validates path (O(n)).",
+    "space_complexity": "O(n) for storing current, best, and neighbor paths (each a list of n integers). No additional data structures.",
+    "implementation_complexity": "Medium. Evidence: 6 functions, 143 code complexity, moderate comment density (5.6%). Implements three neighborhood generators, validation, distance calculation, and adaptive cooling logic.",
+    "combination_potential": "Can be combined with a constructive heuristic (e.g., nearest neighbor) for initial solution instead of random shuffle. The neighborhood operators (2-opt, swap, insert) are standard and can be reused in other metaheuristics (e.g., tabu search, genetic algorithm local search). The adaptive cooling logic is self-contained and could be replaced with other schedules.",
+    "exploration_exploitation_balance": "Exploration is driven by high initial temperature (1000.0) and probabilistic acceptance of worse moves (exp(-cost_difference/temperature)). Exploitation increases as temperature cools, with adaptive cooling accelerating when no improvement (multiply by 0.95 instead of 0.90). The multi-neighborhood selection (60% 2-opt, 30% swap, 10% insert) provides varied exploration, with 2-opt being more exploitative (local refinement) and swap/insert more exploratory.",
+    "parameter_sensitivity": [
+      "initial_temperature (1000.0): Controls initial acceptance probability; too low reduces exploration, too high wastes iterations",
+      "alpha (0.90): Cooling rate; higher values slow cooling (more exploration), lower values speed convergence",
+      "final_temperature (1e-8): Termination condition; too high may stop early, too low wastes iterations",
+      "max_iterations (min(1000, n*10)): Limits total outer loops; too low may not converge, too high wastes time",
+      "iterations_per_temperature (min(50, n)): Inner loop count; affects how thoroughly each temperature is explored",
+      "max_consecutive_rejects (100): Early termination threshold; too low may stop prematurely, too high may waste time on plateau"
+    ],
+    "convergence_behavior": "Expected to converge to a local optimum, but not guaranteed to find global optimum due to fixed iteration limits and no restart. Adaptive cooling may cause premature convergence if no improvement is found early. The algorithm terminates when temperature drops below 1e-8, max_iterations reached, or 100 consecutive rejects. For small n (<100), it runs more iterations (n*10) and inner loops (n), potentially finding good solutions. For large n, it is limited to 1000 outer iterations and 50 inner iterations, which may be insufficient for convergence.",
+    "suitable_problem_scales": "Best suited for small to medium TSP instances (n <= 100) where O(n^2) time is acceptable. For n > 100, the fixed iteration limits (max 1000 outer, 50 inner) may not allow sufficient exploration, and the O(n) per-evaluation cost becomes significant. Not suitable for very large instances (n > 1000) due to limited iterations and no advanced acceleration techniques.",
+    "hyperparameters": [
+      {
+        "name": "temperature",
+        "value": "1000.0",
+        "impact": "Controls acceptance of worse moves in simulated annealing",
+        "type": "float",
+        "typical_range": "100-10000",
+        "source": "regex_assignment",
+        "description": "Initial simulated-annealing temperature"
+      },
+      {
+        "name": "cooling_rate",
+        "value": "0.90",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "float",
+        "typical_range": "0.85-0.99",
+        "source": "regex_assignment",
+        "description": "Simulated-annealing cooling rate"
+      },
+      {
+        "name": "temperature",
+        "value": "1e-08",
+        "impact": "Controls acceptance of worse moves in simulated annealing",
+        "type": "float",
+        "typical_range": "100-10000",
+        "source": "ast_assignment",
+        "description": "Initial simulated-annealing temperature"
+      },
+      {
+        "name": "cooling_rate",
+        "value": "0.9",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "float",
+        "typical_range": "0.85-0.99",
+        "source": "ast_assignment",
+        "description": "Simulated-annealing cooling rate"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:10:42",
+    "profile_quality": "llm_generated"
+  },
+  "orig_tabu_search": {
+    "algorithm_name": "orig_tabu_search",
+    "algorithm_type": "Tabu Search with multiple neighborhood operators (2-opt, swap, insert)",
+    "core_idea": "Iteratively improves a random initial tour by generating candidate solutions via random selection among three neighborhood operators, using a tabu list to avoid revisiting recent moves, with an aspiration criterion that overrides tabu status for improving solutions.",
+    "characteristics": [
+      "Uses three neighborhood operators: 2-opt, swap, and insert, selected uniformly at random",
+      "Tabu list stores moves as tuples of (type, i, j) with fixed tenure = min(20, 2*n)",
+      "Aspiration criterion: accepts a tabu move if it yields a cost lower than the best known",
+      "Adaptive tabu tenure adjustment: clears tabu list if no improvement exceeds half of max_no_improve, or randomly adjusts tenure by ±2 every 20 iterations with 10% probability",
+      "Stopping criteria: max_iterations = min(500, 50*n) or max_no_improve = min(100, 10*n)",
+      "Neighborhood size per iteration: min(50, 5*n) random candidate solutions",
+      "Includes path validation after each move and final solution fallback to random permutation"
+    ],
+    "advantages": [
+      "Multiple neighborhood operators increase chance of escaping local optima",
+      "Aspiration criterion prevents missing global improvements due to tabu restrictions",
+      "Adaptive tabu tenure and list clearing help escape stagnation",
+      "Path validation ensures solution integrity at each step"
+    ],
+    "disadvantages": [
+      "Random selection of neighborhood operator and move indices may miss high-quality moves systematically",
+      "No diversification mechanism beyond tabu list clearing (e.g., restart or penalty-based diversification)",
+      "Tabu list stores exact move tuples, which may be overly restrictive for symmetric problems where different move indices yield same tour",
+      "Fixed tenure and adaptive adjustments are heuristic and may not suit all problem sizes"
+    ],
+    "time_complexity": "O(max_iterations * neighborhood_size * n) = O(min(500,50n) * min(50,5n) * n) = O(n^2) for n <= 10, O(n) for larger n due to constant caps, but each move application and distance calculation is O(n), so overall O(n^2) worst-case for small n, O(n) for large n",
+    "space_complexity": "O(n) for storing current and best solutions, O(tabu_tenure) for tabu list (≤ 2n), O(neighborhood_size) for candidates (≤ 50), total O(n)",
+    "implementation_complexity": "Medium: 11 functions, moderate control flow with tabu list class, multiple move types, adaptive logic, but no complex data structures",
+    "combination_potential": "Can be combined with a constructive initial heuristic (e.g., nearest neighbor) to replace random initialization, or with a local search refinement (e.g., 2-opt improvement) as a post-processing step. The tabu list and aspiration logic are modular and can be reused with other neighborhood definitions.",
+    "exploration_exploitation_balance": "Exploitation via selecting best non-tabu candidate (or aspiration candidate); exploration via random neighborhood operator selection, random move indices, and occasional tabu list clearing/tenure adjustment. The balance is implicit and not explicitly controlled by a parameter.",
+    "parameter_sensitivity": "tabu_tenure, max_iterations, max_no_improve, neighborhood_size, and adaptive adjustment frequency/rate are hardcoded as functions of n, so sensitivity is indirect via problem size. No user-tunable hyperparameters are exposed.",
+    "convergence_behavior": "Converges to a local optimum quickly due to greedy selection among candidates, but may stagnate if no improvement is found within max_no_improve iterations. The adaptive clearing can restart progress, but without a restart mechanism, convergence to global optimum is not guaranteed.",
+    "suitable_problem_scales": "Suitable for small to medium TSP instances (n up to a few hundred) due to O(n^2) worst-case per iteration and memory O(n). For very large n, the caps on iterations and neighborhood size limit computational cost but may reduce solution quality.",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:10:58",
+    "profile_quality": "llm_generated"
+  },
+  "orig_ant_colony_optimization": {
+    "algorithm_name": "orig_ant_colony_optimization",
+    "algorithm_type": "Ant Colony Optimization with elite ant reinforcement and adaptive evaporation",
+    "core_idea": "Ants construct tours using pheromone and heuristic information, then deposit pheromone proportional to tour quality; elite ant deposits extra pheromone on the best-so-far tour; evaporation rate increases adaptively every 20 iterations.",
+    "characteristics": [
+      "Uses symmetric pheromone updates (both directions) for undirected graphs",
+      "Employs elite ant mechanism with double pheromone deposit on best solution",
+      "Implements pheromone clamping to [0.001, 10.0]",
+      "Adaptive evaporation rate: increases by 5% every 20 iterations after the first 20",
+      "Random restart if final path fails validation"
+    ],
+    "advantages": [
+      "Elite ant reinforcement accelerates convergence toward best-known solution",
+      "Pheromone clamping prevents stagnation and maintains diversity",
+      "Adaptive evaporation helps escape local optima in later iterations",
+      "Built-in path validation ensures feasible solution output"
+    ],
+    "disadvantages": [
+      "No local search or 2-opt improvement step, limiting solution quality",
+      "Fixed parameter values (alpha=1.0, beta=2.0, Q=100.0) not tuned per problem",
+      "Symmetric pheromone update doubles memory writes without benefit for asymmetric TSP",
+      "Adaptive evaporation only increases, never decreases, potentially causing premature convergence"
+    ],
+    "time_complexity": "O(iterations * ant_count * n^2) = O(n^3) because iterations = min(200, n*20) and ant_count = min(50, n*5), leading to O(n^3) for large n",
+    "space_complexity": "O(n^2) for pheromone matrix, heuristic matrix, and ant solutions",
+    "implementation_complexity": "Medium: 3 functions, 152 lines, moderate use of nested loops and probability calculations",
+    "combination_potential": "Can be combined with 2-opt local search (insert after ant tour construction) or with candidate list heuristics to reduce inner loop complexity",
+    "exploration_exploitation_balance": "Exploration via probabilistic roulette wheel selection and initial random start cities; exploitation via elite ant reinforcement and increasing evaporation rate that focuses search on best paths",
+    "parameter_sensitivity": "Evaporation rate (initial 0.5, adaptive) strongly affects convergence speed; ant_count and iterations scale linearly with n; alpha and beta control relative influence of pheromone vs distance",
+    "convergence_behavior": "Converges quickly in early iterations due to elite ant and fixed parameters, but may stagnate in later iterations as evaporation increases and pheromone diversity reduces",
+    "suitable_problem_scales": "Small to medium (n < 200) due to O(n^3) time complexity; for n > 200, iterations and ant_count cap at 200 and 50 respectively, making it O(n^2) but with limited exploration",
+    "hyperparameters": [
+      {
+        "name": "cooling_rate",
+        "value": "1.0",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "float",
+        "typical_range": "0.85-0.99",
+        "source": "regex_assignment",
+        "description": "Simulated-annealing cooling rate"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:11:11",
+    "profile_quality": "llm_generated"
+  },
+  "orig_firefly_algorithm": {
+    "algorithm_name": "orig_firefly_algorithm",
+    "algorithm_type": "Discrete Firefly Algorithm for TSP with 2-opt local search",
+    "core_idea": "Simulates firefly attractiveness based on brightness (inverse path distance) and moves fireflies toward brighter ones by swapping cities, with random perturbation and adaptive parameter decay. Ends with a 2-opt local search for refinement.",
+    "characteristics": [
+      "Population-based swarm intelligence with permutation encoding",
+      "Brightness = 1 / (path_distance + 1e-10)",
+      "Movement uses Hamming distance and attractiveness = beta0 * exp(-gamma * distance^2)",
+      "Learning rate = min(1.0, attractiveness) to select positions to copy from brighter firefly",
+      "Random perturbation with probability alpha (initial 0.2, decays by 0.95 every 20 generations)",
+      "Periodic replacement of worst firefly with a random new one every 10 generations",
+      "Adaptive gamma (increases by 1.05 every 20 generations, capped at 1.0)",
+      "Final 2-opt local search on the best solution"
+    ],
+    "advantages": [
+      "Combines global exploration (random initialization, random replacement, perturbation) with local exploitation (movement toward brighter, 2-opt)",
+      "Adaptive parameters reduce manual tuning for alpha and gamma",
+      "Population size and generation count scale with problem size (capped at 40 and 200 respectively)",
+      "2-opt local search effectively improves final solution quality"
+    ],
+    "disadvantages": [
+      "Movement operator (swap based on selected positions) may not preserve tour quality well",
+      "Relies on random sampling for position selection, which can be inefficient",
+      "2-opt local search is O(n^2) per iteration and may dominate runtime for large n",
+      "No diversity maintenance mechanism beyond periodic random replacement"
+    ],
+    "time_complexity": "O(n^2) to O(n^3) for large n, dominated by the 2-opt local search; FA part is O(n) per generation due to capped population and generations",
+    "space_complexity": "O(n) for storing paths, plus O(1) for population (capped at 40)",
+    "implementation_complexity": "medium – moderate code length (8 functions), clear structure, but requires careful parameter tuning and local search integration",
+    "combination_potential": "Can be used as a population initializer for other algorithms (e.g., genetic algorithm initial population) or hybridized with crossover operators for better permutation generation",
+    "exploration_exploitation_balance": "Exploration: random initialization, random perturbation with decaying alpha, periodic insertion of random fireflies. Exploitation: movement toward brighter fireflies, adaptive gamma focusing attraction, final 2-opt local search. Balance shifts from exploration to exploitation as alpha decreases and gamma increases.",
+    "parameter_sensitivity": "alpha (initial random perturbation rate) strongly affects exploration; beta0 (initial attractiveness) influences movement strength; gamma (light absorption) controls attractiveness decay with distance. Population size and generation count are set adaptively but cap at 40/200, limiting search for large instances.",
+    "convergence_behavior": "Converges quickly in early generations due to attraction and local search, but may plateau as population diversity decreases. The 2-opt local search typically provides a final improvement, but the algorithm may get stuck in local optima due to limited diversity maintenance.",
+    "suitable_problem_scales": "Small to medium TSP instances (up to a few hundred cities) due to the O(n^2) 2-opt local search and population size cap.",
+    "hyperparameters": [
+      {
+        "name": "cooling_rate",
+        "value": "0.2",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "float",
+        "typical_range": "0.85-0.99",
+        "source": "regex_assignment",
+        "description": "Simulated-annealing cooling rate"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:11:30",
+    "profile_quality": "llm_generated"
+  },
+  "src_ahga_ppo_bounded": {
+    "algorithm_name": "src_ahga_ppo_bounded",
+    "algorithm_type": "Adaptive hybrid genetic algorithm with pseudo-PPO parameter control",
+    "core_idea": "Maintains two separate populations that evolve via tournament selection, order crossover (OX), and swap mutation. Periodically exchanges individuals between populations (hybridization). Crossover rate (Pc) and mutation rate (Pm) are adjusted each iteration based on whether the best fitness improved: if improved, Pc increases by 5% and Pm decreases by 5%; otherwise, Pm increases by 10% and Pc decreases by 5% (bounded to [0.6,0.95] for Pc and [0.01,0.3] for Pm). The simplified PPO adaptation uses only the sign of fitness change, not a full reinforcement learning agent.",
+    "characteristics": [
+      "Two populations (population1 and population2) each initialized with random permutations of cities",
+      "Population size = min(28, max(12, n//8))",
+      "Max iterations = min(70, max(25, n//4))",
+      "Tournament selection with tournament size = 2",
+      "Order crossover (OX) with a random segment copied from one parent, remaining cities filled in order from the other parent",
+      "Swap mutation (exchanges two random cities)",
+      "Hybridization: with probability Ph=0.3, 10% of individuals are exchanged between offspring populations",
+      "Adaptive parameter control: Pc and Pm adjusted based on whether current best fitness exceeds previous best fitness"
+    ],
+    "advantages": [
+      "Adaptive parameter control provides dynamic balance between exploration and exploitation without manual tuning",
+      "Dual population with hybridization maintains genetic diversity and reduces premature convergence",
+      "Order crossover preserves relative order of cities, which is effective for permutation-based TSP",
+      "Tournament selection is simple, computationally cheap, and maintains selection pressure"
+    ],
+    "disadvantages": [
+      "PPO adaptation is simplistic (only sign of fitness change) and not true reinforcement learning, limiting its effectiveness",
+      "Population size and max iterations are capped at small constants (28, 70), severely restricting search for large TSP instances",
+      "Swap mutation is a weak perturbation; lacks more powerful local search or inversion mutation",
+      "No explicit diversity preservation mechanism (e.g., fitness sharing, crowding) beyond dual populations"
+    ],
+    "time_complexity": "O(max_iterations * population_size * n) = O(n^3) for n up to ~224 (where parameters scale linearly with n), O(n) for larger n due to constant caps on population_size (28) and max_iterations (70)",
+    "space_complexity": "O(population_size * n) = O(n^2) for n up to ~224, O(n) for larger n (two populations of size ≤28, each storing a list of n integers)",
+    "implementation_complexity": "medium",
+    "evidence_for_complexity": "8 functions, 167 lines of code; standard GA components with adaptive parameter control and dual population management; not overly complex but beyond simple GA",
+    "combination_potential": "high",
+    "evidence_for_combination": "Modular structure: selection, crossover, and mutation are isolated functions; adaptive parameter control can be replaced or integrated with local search; hybridization mechanism can be combined with other population-based algorithms (e.g., ant colony, particle swarm)",
+    "exploration_exploitation_balance": "Exploration is promoted by swap mutation (especially when Pm increases after no improvement) and hybridization (exchange of individuals between populations). Exploitation is promoted by tournament selection (prefers fitter individuals) and order crossover (inherits good segments). The adaptive mechanism increases crossover when improvement is detected (exploitation) and increases mutation when stagnating (exploration).",
+    "parameter_sensitivity": [
+      "Initial Pc (0.8) and Pm (0.1): their adaptive adjustment rates (1.05, 0.95, 1.1) and bounds (Pc: [0.6,0.95], Pm: [0.01,0.3]) directly control convergence speed and diversity",
+      "Hybridization probability Ph (0.3): controls frequency of individual exchange between populations; higher values increase diversity but may slow convergence",
+      "Population size and max iterations (both scaled with n but capped): small caps limit search for large problems; for small n, scaling may be too aggressive"
+    ],
+    "convergence_behavior": "Expected to converge relatively quickly for small to medium instances due to small population and iteration caps. The adaptive mechanism may help escape local optima by increasing mutation when progress stalls, but lack of restart or strong exploration may cause premature convergence. For large n, the fixed small population is unlikely to find near-optimal solutions.",
+    "suitable_problem_scales": "Small to medium TSP instances (n ≤ 200) where the caps on population size (≤28) and iterations (≤70) are not too restrictive. For larger instances, the algorithm's fixed resources limit its effectiveness.",
+    "hyperparameters": [
+      {
+        "name": "mutation_rate",
+        "value": "0.1",
+        "impact": "Controls search diversity and convergence speed",
+        "type": "float",
+        "typical_range": "0.01-0.2",
+        "source": "regex_assignment",
+        "description": "Probability that a candidate tour is mutated"
+      },
+      {
+        "name": "crossover_rate",
+        "value": "0.8",
+        "impact": "Controls information exchange and convergence speed",
+        "type": "float",
+        "typical_range": "0.6-0.95",
+        "source": "regex_assignment",
+        "description": "Probability that two candidate tours are recombined"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:12:00",
+    "profile_quality": "llm_generated"
+  },
+  "src_dccets_acoga_eao_bounded": {
+    "algorithm_name": "src_dccets_acoga_eao_bounded",
+    "algorithm_type": "Multi-line genetic algorithm with bounded local search",
+    "core_idea": "Maintains three parallel populations (line_a, line_b, line_c) with different selection and mutation strategies: line_a uses bounded 2-opt local search, line_b uses elitist selection with order crossover and mild shuffle, line_c uses attention-score-based selection with crossover from line_a. A restart mechanism replaces worst individuals in line_b with nearest-neighbor solutions.",
+    "characteristics": [
+      "Three parallel populations (line_a, line_b, line_c) with distinct update rules",
+      "Bounded 2-opt local search with window=10 and passes=1",
+      "Order crossover (OX) for recombination",
+      "Attention score combining inverse tour length and edge variation",
+      "Restart mechanism replacing worst line_b individual with nearest-neighbor + mild shuffle",
+      "Nearest-neighbor seeding from up to 6 starting cities",
+      "Mild shuffle mutation with 40% chance of subpath reversal",
+      "Repair function ensuring valid tours with all cities"
+    ],
+    "advantages": [
+      "Multiple populations provide diverse search trajectories and reduce premature convergence",
+      "Bounded 2-opt (window=10) limits local search cost per iteration",
+      "Attention score balances tour quality and edge diversity for selection",
+      "Restart mechanism helps escape local optima",
+      "Order crossover preserves relative order from parents, good for permutation problems"
+    ],
+    "disadvantages": [
+      "No adaptive parameter control; all probabilities (0.6, 0.5, 0.35, 0.4) are fixed",
+      "Bounded 2-opt with window=10 may miss improvements outside the window",
+      "Population size is small (8-14) and grows slowly with n (n//16+8), limiting diversity for large problems",
+      "Max iterations capped at 18, which may be insufficient for convergence on larger instances",
+      "No diversity preservation mechanism beyond restart (e.g., fitness sharing or crowding)",
+      "Attention score uses arbitrary weighting (0.02) without justification"
+    ],
+    "time_complexity": "O(max_iter * pop_size * (n^2 + n * window)) where window=10, pop_size ~ O(n/16), max_iter=min(18, max(8, n/16)). Dominant term is O(n^2) per iteration due to tour_length calculations and bounded 2-opt (O(n*window) per pass). Overall O(n^2) per iteration, with O(n) iterations, so O(n^3) worst-case for large n.",
+    "space_complexity": "O(n * pop_size) for storing three populations (line_a, line_b, line_c) each of size pop_size ~ O(n/16), plus O(n) for temporary tours. Total O(n^2) in worst case due to population storage scaling with n.",
+    "implementation_complexity": "Medium: 8 functions with clear separation (repair, nearest_neighbor, bounded_two_opt, order_crossover, mild_shuffle, attention_score, solve_tsp). Code complexity 153, but logic is straightforward with no nested recursion or complex data structures.",
+    "combination_potential": "High: The modular design allows easy replacement of components: bounded_two_opt can be swapped for other local search (e.g., Lin-Kernighan), order_crossover can be replaced with other crossover operators, attention_score can be modified for different fitness functions, and the restart mechanism can be adapted to other metaheuristics.",
+    "exploration_exploitation_balance": "Exploitation via bounded 2-opt local search on line_a and elites in line_b/line_c. Exploration via mild shuffle mutation (40% reversal), restart mechanism, and crossover between different populations. The balance is static with fixed probabilities (0.6 for local search, 0.5 for mutation in line_b, 0.35 in line_c).",
+    "parameter_sensitivity": "Key parameters: window (10) affects local search thoroughness vs speed; mutation probabilities (0.5, 0.35) control exploration; restart probability (0.4) affects population diversity; max_iterations (min(18, max(8, n/16))) limits runtime. All are hardcoded and not tunable from outside.",
+    "convergence_behavior": "Expected to converge quickly on small problems (n < 100) due to bounded iterations and small population. On larger problems, may stagnate due to limited iterations (max 18) and small population growth. The restart mechanism provides occasional diversity but may not prevent premature convergence on complex landscapes.",
+    "suitable_problem_scales": "Best for small to medium TSP instances (n < 200). Time complexity O(n^3) and small population size make it impractical for large-scale problems (n > 500). The bounded 2-opt window and iteration cap limit effectiveness on larger instances.",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:12:22",
+    "profile_quality": "llm_generated"
+  },
+  "src_hs_pso_bounded": {
+    "algorithm_name": "src_hs_pso_bounded",
+    "algorithm_type": "Hybrid Particle Swarm Optimization and Symbiotic Organisms Search (HS-PSO) for TSP",
+    "core_idea": "The algorithm initializes a population of random permutations (paths) and iteratively updates them using a velocity defined as a sequence of swap operations. It employs adaptive inertia weight and learning factors, divides the population into global and local search subpopulations based on velocity magnitude and fitness deviation, and applies symbiotic phases (mutualism, commensalism, parasitism) every 10 iterations to exchange information and maintain diversity.",
+    "characteristics": [
+      "Population size set dynamically as min(28, max(12, n_cities // 8))",
+      "Max iterations set dynamically as min(80, max(30, n_cities // 3))",
+      "Nonlinear adaptive inertia weight that changes at 30% of iterations",
+      "Adaptive learning factor based on distance to personal/global best, using a sigmoid function",
+      "Subpopulation classification using thresholds (velocity norm > 0.7 and fitness diff < 0.3 for global search)",
+      "Information exchange between subpopulations every 10 generations",
+      "Velocity representation as a list of swap operations (i, j) derived from path differences",
+      "Symbiotic phases: mutualism (for global subpopulation) and commensalism/parasitism (for local subpopulation)",
+      "Beneficial factor (BF1, BF2) computed from fitness values for mutualism",
+      "Ghost perturbation (apply_velocity with [(0,0)]) used in commensalism as a simplified current best"
+    ],
+    "advantages": [
+      "Adaptive parameters (inertia weight, learning factors) adjust search behavior automatically",
+      "Subpopulation division and symbiotic phases provide a balance between exploration (global subpopulation) and exploitation (local subpopulation)",
+      "Information exchange between subpopulations helps propagate good solutions",
+      "The algorithm uses only swap operations, which are natural for permutation problems",
+      "Population size and iteration count scale with problem size, offering some adaptability"
+    ],
+    "disadvantages": [
+      "Initialization is a simple random shuffle, not the claimed 'good point set' method",
+      "The subpopulation classification uses fixed thresholds (0.7, 0.3) that may not be optimal for all instances",
+      "The velocity representation (swap sequence) requires O(n^2) time to compute (due to index() calls) and O(n) per application, leading to high computational cost",
+      "The parasite update in commensalism uses a placeholder velocity (apply_velocity with [(0,0)]) that does not actually perturb the global best path, potentially reducing its effectiveness",
+      "The algorithm does not include a local search operator (e.g., 2-opt) to refine solutions",
+      "Hyperparameter 'cooling_rate' is declared but not used in the code"
+    ],
+    "time_complexity": "O(max_iterations * population_size * n_cities^2) = O(n_cities^4) because max_iterations ≈ n_cities/3 and population_size ≈ n_cities/8, and each path_to_velocity call is O(n_cities^2) due to index() operations",
+    "space_complexity": "O(population_size * n_cities) = O(n_cities^2) for storing population, personal bests, and velocities",
+    "implementation_complexity": "High – the code implements multiple components (velocity operations, subpopulation classification, adaptive parameters, symbiotic phases) with nontrivial interdependencies",
+    "combination_potential": "The swarm structure (velocity-based updates) can be combined with local search heuristics like 2-opt or k-opt, and the symbiotic phases can be replaced by other cooperative metaheuristics. The modular design of path_to_velocity and apply_velocity allows integration with other permutation-based operators.",
+    "exploration_exploitation_balance": "Exploration is promoted by the inertia weight (higher early on), adaptive learning factors (c1_adaptive, c2_adaptive), and the global subpopulation that performs mutualism. Exploitation is emphasized through the local subpopulation using commensalism/parasitism and the elitist preservation of global best. The switch at 30% of iterations modifies the inertia weight curve to favor exploitation later.",
+    "parameter_sensitivity": "Sensitive to population_size and max_iterations (which scale with n_cities); thresholds for subpopulation classification (0.7 and 0.3) directly affect the diversity of global vs. local groups; the inertia weight constants (w_max=0.9, w_min=0.4) and adaptive learning factor parameters (alpha=0.1, beta=1.5, gamma=50) influence convergence speed; the symbiotic phase frequency (every 10 iterations) controls information exchange rate.",
+    "convergence_behavior": "Expected to converge quickly due to adaptive weights and elitism, but may converge prematurely to a local optimum because the global best is updated only when a strictly better solution is found, and the parasite update does not effectively perturb the global best. The symbiotic phases add diversity, but the lack of a local search limits fine-tuning in later stages.",
+    "suitable_problem_scales": "Small to medium-sized TSP instances (up to a few hundred cities) due to the O(n^4) time complexity. For larger instances, the algorithm would be computationally prohibitive.",
+    "hyperparameters": [
+      {
+        "name": "cooling_rate",
+        "value": "0.1",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "float",
+        "typical_range": "0.85-0.99",
+        "source": "regex_assignment",
+        "description": "Simulated-annealing cooling rate"
+      },
+      {
+        "name": "cooling_rate",
+        "value": "0",
+        "impact": "Controls the simulated-annealing cooling speed",
+        "type": "int",
+        "typical_range": "0.85-0.99",
+        "source": "function_parameter",
+        "description": "Simulated-annealing cooling rate"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:12:46",
+    "profile_quality": "llm_generated"
+  },
+  "src_ibwo": {
+    "algorithm_name": "src_ibwo",
+    "algorithm_type": "Beluga whale optimization with sine/cosine exploration, elite-guided Gaussian perturbation, whale-fall updates, and 2-opt local search",
+    "core_idea": "The implementation initializes tours with a Bernoulli chaotic map, applies sine- or cosine-based exploration or elite-guided Gaussian perturbation, performs whale-fall updates, repairs duplicate cities, and applies 2-opt local search to the best tour.",
+    "characteristics": [
+      "Population size is min(40, max(20, 4n)); the iteration limit is min(200, 15n).",
+      "The initial population is generated by sorting values from Bernoulli chaotic sequences.",
+      "Exploration uses a sine or cosine segment update with a weight derived from population fitness.",
+      "Exploitation uses Gaussian perturbations guided by an elite pool containing max(1, population_size // 10) tours.",
+      "A whale-fall update is applied with a probability that decreases linearly from 0.1 to 0.05.",
+      "Duplicate cities are repaired before candidate evaluation; the final best tour receives up to 50 rounds of 2-opt search."
+    ],
+    "advantages": [
+      "The exploration weight depends on each individual's fitness relative to the current population.",
+      "The elite pool is formed from the lowest-distance individuals.",
+      "The whale-fall probability decreases from 0.1 to 0.05 over the iteration budget.",
+      "The final returned tour is refined by a bounded 2-opt procedure."
+    ],
+    "disadvantages": [
+      "The population size is capped at 40 and the outer iteration limit is capped at 200.",
+      "The sine and cosine updates can introduce duplicate cities; repair_path is therefore applied before evaluation.",
+      "The balance-factor range, whale-fall probability range, Bernoulli-map parameter, and local-search iteration limit are fixed in the implementation."
+    ],
+    "time_complexity": "Each population update computes tour lengths across the population; the final 2-opt routine scans pairs of edges and recomputes tour length for each candidate, for up to 50 rounds.",
+    "space_complexity": "O(population_size * n) for the population and elite tours, in addition to temporary candidate tours.",
+    "implementation_complexity": "The implementation combines population updates, repair_path, and a bounded 2-opt procedure.",
+    "combination_potential": "Potential extensions include alternative permutation-preserving neighborhood operators or local-search procedures; these are not part of the supplied implementation.",
+    "exploration_exploitation_balance": "The balance factor Bf is sampled as B0 * (1 - iteration / (2 * max_iterations)); the whale-fall probability decreases linearly from 0.1 to 0.05.",
+    "parameter_sensitivity": [
+      "population_size = min(40, max(20, 4n)) and max_iterations = min(200, 15n).",
+      "B0_range is [0, 1] and Wf_range is [0.1, 0.05].",
+      "The Bernoulli-map parameter alpha is fixed at 0.4.",
+      "The final 2-opt procedure uses at most 50 rounds."
+    ],
+    "convergence_behavior": "The algorithm retains the best solution found during population updates and applies 2-opt to that solution before returning it. No convergence guarantee is specified by the implementation.",
+    "suitable_problem_scales": "The implementation caps the population size at 40 and the outer iteration count at 200; runtime also depends on the bounded 2-opt search.",
+    "hyperparameters": [
+      {
+        "name": "population_size",
+        "value": "min(40, max(20, 4 * n))",
+        "impact": "Sets the number of tours in the population",
+        "type": "int",
+        "typical_range": "20-40",
+        "source": "algorithm_code",
+        "description": "Population-size rule implemented in solve_tsp"
+      },
+      {
+        "name": "max_iterations",
+        "value": "min(200, 15 * n)",
+        "impact": "Sets the upper bound on population-update iterations",
+        "type": "int",
+        "typical_range": "15-200",
+        "source": "algorithm_code",
+        "description": "Iteration-limit rule implemented in solve_tsp"
+      },
+      {
+        "name": "B0_range",
+        "value": "[0, 1]",
+        "impact": "Sets the sampling range for the balance-factor parameter",
+        "type": "list",
+        "typical_range": "[0, 1]",
+        "source": "algorithm_code",
+        "description": "Range used to sample B0 at each iteration"
+      },
+      {
+        "name": "Wf_range",
+        "value": "[0.1, 0.05]",
+        "impact": "Sets the initial and final whale-fall probabilities",
+        "type": "list",
+        "typical_range": "[0.05, 0.1]",
+        "source": "algorithm_code",
+        "description": "Linearly interpolated over the iteration budget"
+      },
+      {
+        "name": "alpha",
+        "value": "0.4",
+        "impact": "Controls the Bernoulli chaotic map used for initialization",
+        "type": "float",
+        "typical_range": "0.4",
+        "source": "algorithm_code",
+        "description": "Fixed parameter in initialize_population_bernoulli"
+      },
+      {
+        "name": "max_iter",
+        "value": "50",
+        "impact": "Limits the number of 2-opt refinement rounds",
+        "type": "int",
+        "typical_range": "50",
+        "source": "algorithm_code",
+        "description": "Iteration limit in two_opt_local_search"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:13:03",
+    "profile_quality": "llm_generated"
+  },
+  "src_iwhbo_bounded": {
+    "algorithm_name": "src_iwhbo_bounded",
+    "algorithm_type": "Genetic Algorithm with bounded population and hybrid crossover",
+    "core_idea": "Maintains a population of solutions divided into maintainer, sterile, and restorer groups. Maintainers are preserved elites, sterile individuals are crossed with maintainers, and restorers undergo mutation-based local search with adaptive strength. The algorithm iterates for a bounded number of generations.",
+    "characteristics": [
+      "Population size is bounded between 10 and 24, scaled as n//12",
+      "Max iterations bounded between 30 and 70, scaled as n//5",
+      "Three distinct subpopulations: maintainer (top 1/3), sterile (bottom 1/3), restorer (middle 1/3)",
+      "Hybrid crossover copies a contiguous segment from parent1 and fills remaining cities in order from parent2",
+      "Restorer individuals undergo mutation with strength proportional to current sigma and generate multiple seeds (1-4) based on relative quality",
+      "Sigma decays nonlinearly from 0.35 to 0.03 using power modulation (exponent 3)",
+      "No explicit mutation on maintainer or sterile individuals beyond crossover"
+    ],
+    "advantages": [
+      "Bounded population and iteration count provide predictable runtime regardless of problem size",
+      "Elite preservation via maintainer group ensures best solutions are never lost",
+      "Adaptive mutation strength in restorer group allows coarse exploration early and fine-tuning later",
+      "Multiple seeds per restorer individual increase diversity without expanding population permanently"
+    ],
+    "disadvantages": [
+      "No mutation applied to maintainer or sterile individuals, limiting exploration in those groups",
+      "Hybrid crossover is deterministic given parents, offering no additional randomness beyond parent selection",
+      "Restorer mutation uses random swaps only, lacking more sophisticated perturbation like inversion or insertion",
+      "No diversity preservation mechanism (e.g., fitness sharing) to prevent premature convergence",
+      "Population size and iteration count are fixed functions of n, not adaptive to problem difficulty"
+    ],
+    "time_complexity": "O(max_iterations * population_size * n^2) due to distance calculation for each individual each generation, plus O(population_size * n) for crossover and mutation. With max_iterations ~ n/5 and population_size ~ n/12, overall O(n^3) per run.",
+    "space_complexity": "O(population_size * n) for storing population individuals, plus O(n) for temporary seeds. With population_size ~ n/12, space is O(n^2).",
+    "implementation_complexity": "Low: 4 functions, no external dependencies, straightforward loops and list operations, 114 lines of code with no comments.",
+    "combination_potential": "The hybrid crossover operator can be replaced with other crossover schemes (e.g., PMX, OX). The restorer mutation mechanism can be swapped for local search heuristics (e.g., 2-opt). The three-group structure can be integrated with other population-based algorithms as a replacement for standard selection.",
+    "exploration_exploitation_balance": "Exploitation is achieved by preserving the top 1/3 maintainers unchanged and crossing them with sterile individuals. Exploration is driven by the restorer group, which generates multiple mutated seeds per individual with mutation strength decaying over iterations. The balance shifts from exploration (high sigma early) to exploitation (low sigma late).",
+    "parameter_sensitivity": "sigma_initial (0.35) and sigma_final (0.03) control mutation strength range; nonlinear_modulation (3) affects decay shape. seed_min (1) and seed_max (4) determine how many seeds per restorer. population_size and max_iterations are derived from n but could be tuned. Small changes in sigma or seed range directly impact exploration intensity.",
+    "convergence_behavior": "Converges quickly due to small population and elite preservation, but may stagnate in local optima because maintainers never mutate and restorer mutation is limited to swaps. The nonlinear sigma decay causes rapid reduction in mutation strength, potentially halting exploration early. Expected to converge within 30-70 iterations for most problems.",
+    "suitable_problem_scales": "Best suited for small to medium TSP instances (n < 500) due to O(n^3) time complexity. For n > 500, the bounded iterations (max 70) may be insufficient for convergence, and population size (max 24) limits diversity.",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:13:22",
+    "profile_quality": "llm_generated"
+  },
+  "src_mrmpso_bounded": {
+    "algorithm_name": "src_mrmpso_bounded",
+    "algorithm_type": "Multi-population random mean particle swarm optimization with 2-opt local search",
+    "core_idea": "Maintains a swarm of particles (permutations) divided into elite, middle, and ordinary subpopulations based on fitness. Each subpopulation uses a different learning strategy (elite: random exemplar segment copy; middle: random exemplar from middle group; ordinary: weighted random exemplar). Stagnation triggers a crossover-based escape. Final solution refined by 2-opt local search.",
+    "characteristics": [
+      "Population size and iteration count scale linearly with problem size n (num_particles = min(24, max(12, n//10)), max_iterations = min(60, max(20, n//4)))",
+      "Three subpopulations with distinct update rules: elite (70% probability segment copy from elite exemplar), middle (60% probability from random middle exemplar), ordinary (50% probability from weighted random exemplar)",
+      "Stagnation counter per particle triggers crossover escape after K=10 non-improving iterations",
+      "Repair_path function fixes duplicate cities by replacing with missing cities",
+      "2-opt local search runs up to 50 iterations on final global best solution"
+    ],
+    "advantages": [
+      "Multi-population structure maintains diversity and prevents premature convergence",
+      "Stagnation escape mechanism (crossover with random particle) helps avoid local optima",
+      "2-opt post-processing improves solution quality without increasing main loop complexity",
+      "Adaptive population and iteration sizing based on problem size reduces parameter tuning"
+    ],
+    "disadvantages": [
+      "Segment copy updates can produce invalid paths requiring repair, adding overhead",
+      "No velocity or position update as in standard PSO; the 'velocity' array is unused",
+      "Elite subpopulation size alpha = num_particles/4 * iteration/max_iterations grows linearly, potentially reducing exploration in later iterations",
+      "2-opt local search is O(n^2) per iteration and limited to 50 iterations, may not fully refine large instances"
+    ],
+    "time_complexity": "O(max_iterations * num_particles * (n + n^2)) = O(n^3) due to 2-opt local search (O(n^2)) applied once after main loop, and per-iteration repair_path (O(n)) and distance calculation (O(n)). With max_iterations ~ n/4 and num_particles ~ n/10, main loop is O(n^3) worst-case.",
+    "space_complexity": "O(num_particles * n) = O(n^2) for storing particles, pbest_positions, velocities, and stagnation counters.",
+    "implementation_complexity": "Medium: 5 functions, moderate code complexity (196), uses basic Python and numpy, no advanced data structures.",
+    "combination_potential": "Can be combined with other local search heuristics (e.g., 3-opt, Lin-Kernighan) as post-processing; the multi-population framework can incorporate different crossover or mutation operators per subpopulation.",
+    "exploration_exploitation_balance": "Exploration is promoted by random exemplar selection in middle and ordinary subpopulations, stagnation escape crossover, and initial random shuffling. Exploitation is driven by elite subpopulation learning from best individuals, pbest updates, and final 2-opt local search. The balance shifts as alpha increases over iterations, reducing exploration in elite group.",
+    "parameter_sensitivity": "K (stagnation threshold, default 10) affects escape frequency; lower K increases exploration but may disrupt convergence. Learning probabilities (0.7, 0.6, 0.5) control update aggressiveness. Population size and iteration count are auto-scaled but can be overridden.",
+    "convergence_behavior": "Converges quickly in early iterations due to elite exploitation, but may stagnate in mid-late iterations if elite subpopulation dominates. Stagnation escape provides occasional jumps. 2-opt local search yields final refinement. Expected to converge to near-optimal solutions for small to medium instances (n < 200).",
+    "suitable_problem_scales": "Small to medium TSP instances (n up to 200) due to O(n^3) complexity and 2-opt overhead. For larger n, the auto-scaling keeps runtime manageable but solution quality may degrade.",
+    "hyperparameters": [
+      {
+        "name": "iterations",
+        "value": "50",
+        "impact": "Controls solution refinement and runtime",
+        "type": "int",
+        "typical_range": "100-5000",
+        "source": "regex_assignment",
+        "description": "Number of search iterations"
+      },
+      {
+        "name": "neighborhood_size",
+        "value": "10",
+        "impact": "Controls neighborhood-search breadth",
+        "type": "int",
+        "typical_range": "2-50",
+        "source": "regex_assignment",
+        "description": "Neighborhood sample size"
+      }
+    ],
+    "profile_generated_at": "2026-07-30 11:13:40",
+    "profile_quality": "llm_generated"
+  },
+  "src_msaoa_bounded": {
+    "algorithm_name": "src_msaoa_bounded",
+    "algorithm_type": "Population-based stochastic local search with Levy flight perturbation",
+    "core_idea": "Maintains a small population of tours; at each iteration, perturbs the best solution via Levy flight swaps and updates each population member using either random swaps or a 2-opt-like operator, selected by a dynamic sigmoid function. A repair step ensures valid permutations.",
+    "characteristics": [
+      "Uses repair_path to enforce feasible permutations",
+      "Levy flight perturbation on the best solution with dynamic beta",
+      "Two update operators: random swaps (exploration) and 2-opt-like edge swaps (exploitation)",
+      "Dynamic parameter imoa (sigmoid function of iteration) controls operator selection",
+      "Dynamic weight omega (cosine function) controls replacement probability",
+      "Population size and max iterations are capped as functions of n_cities: pop_size = min(18, max(10, n//14)), max_iter = min(60, max(24, n//4))",
+      "No explicit crossover or distance-based initialization",
+      "Hardcoded mutation probabilities (0.08, 0.22, 0.18, 0.14, 0.20)"
+    ],
+    "advantages": [
+      "Simple to implement with moderate code complexity",
+      "Repair ensures tours are always valid",
+      "Dynamic parameters adapt behavior over iterations without manual tuning",
+      "Low memory footprint: only stores population and best solution"
+    ],
+    "disadvantages": [
+      "Limited population size (max 18) and iterations (max 60) may restrict search for larger problems",
+      "No crossover operator, limiting recombination",
+      "Relies on stochastic swaps only; may not efficiently solve large TSP instances",
+      "Hardcoded mutation rates not adaptive to problem scale"
+    ],
+    "time_complexity": "O(pop_size * max_iter * n) = O(n^3) for small n (since pop_size and max_iter scale with n), but for large n (>252) becomes O(n) because caps make pop_size and max_iter constant",
+    "space_complexity": "O(pop_size * n + n) = O(n) for algorithm's own data (population + best solution), plus O(n^2) for input distance matrix if stored externally",
+    "implementation_complexity": "Medium: 7 functions, 127 lines, straightforward loops and random operations, no advanced data structures",
+    "combination_potential": "The population and repair framework can be combined with crossover operators (e.g., PMX) or more sophisticated local search (e.g., full 2-opt) by replacing the internal update operators, but the current code is monolithic and not modular",
+    "exploration_exploitation_balance": "Early iterations favor exploration (random swaps via imoa < 0.5), later iterations favor exploitation (2-opt-like moves guided by best solution). The Levy flight on best solution introduces additional exploration throughout. Replacement probability omega decreases over time, reducing population turnover.",
+    "parameter_sensitivity": "Hardcoded thresholds (0.08, 0.22, etc.) directly affect mutation intensity; dynamic parameters imoa and omega are functions of iteration only, not tunable; population size and max iterations are set automatically from n, so no user-level tuning",
+    "convergence_behavior": "Expected to converge quickly on small instances due to greedy best update and small population; may stagnate on larger problems due to limited exploration and premature convergence to local optima",
+    "suitable_problem_scales": "Small to medium TSP instances (up to ~100 cities) where limited iterations and population suffice; not recommended for large-scale TSP (>500 cities) due to capped resources and lack of scalable operators",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:14:05",
+    "profile_quality": "llm_generated"
+  },
+  "src_poa_tsp": {
+    "algorithm_name": "src_poa_tsp",
+    "algorithm_type": "Genetic Algorithm with Pelican Optimization-inspired operators",
+    "core_idea": "Population-based search using heuristic crossover (nearest unvisited city from two parent paths) and inversion mutation, with a two-phase structure: prey approach (crossover with better or random individual) and surface flight (multiple forced mutations with greedy acceptance).",
+    "characteristics": [
+      "Heuristic crossover that greedily selects the nearest unvisited city from either parent's next city",
+      "Inversion mutation with configurable probability (default 0.2)",
+      "Two-phase iteration: prey approach (crossover + mutation + greedy selection) then surface flight (up to 10 forced mutations with greedy acceptance)",
+      "Population size scales with n: min(50, max(20, n*5))",
+      "Max iterations scales with n: min(200, n*15)",
+      "Fitness defined as 1/distance for selection in crossover phase",
+      "Greedy acceptance: new path replaces current only if strictly better"
+    ],
+    "advantages": [
+      "Heuristic crossover preserves good edges by always picking the nearest unvisited city from two candidate parents",
+      "Surface flight phase provides additional local search through multiple mutation attempts",
+      "Greedy selection ensures monotonic improvement in population quality",
+      "Scales population and iterations with problem size for reasonable runtime on small to medium instances"
+    ],
+    "disadvantages": [
+      "Heuristic crossover uses O(n) index() calls per step, making it O(n^2) per crossover operation",
+      "No diversity preservation mechanism (elitism, crowding, or fitness sharing) - population may converge prematurely",
+      "Surface flight phase only accepts strictly better solutions, limiting exploration",
+      "No explicit restart or escape mechanism when stuck in local optima",
+      "Mutation probability fixed at 0.2, not adaptive"
+    ],
+    "time_complexity": "O(max_iterations * population_size * n^2) due to O(n^2) crossover (n index lookups each O(n)) and O(n) distance calculations per individual",
+    "space_complexity": "O(population_size * n) for storing population of paths, plus O(n^2) for distance matrix",
+    "implementation_complexity": "Medium - core logic is straightforward (crossover, mutation, greedy selection) but crossover uses list.index() which is inefficient; mutation handles wrap-around inversion correctly",
+    "combination_potential": "Can be combined with 2-opt or Lin-Kernighan local search as a post-processing step to improve solutions; could use a more efficient crossover (e.g., PMX, OX) to reduce O(n^2) overhead; could add elitism to preserve best solution across generations",
+    "exploration_exploitation_balance": "Exploration via random initialization, random parent selection, and random mutation; exploitation via greedy crossover (nearest city), greedy acceptance, and surface flight local search. Balance is biased toward exploitation due to greedy acceptance and lack of diversity mechanisms.",
+    "parameter_sensitivity": "mutation_prob (0.2) affects exploration rate; population_size and max_iterations scale with n but are capped; surface flight iterations (10) control local search intensity; higher mutation_prob or more surface flight iterations increase exploration but slow convergence",
+    "convergence_behavior": "Expected to converge quickly to a local optimum due to greedy selection and heuristic crossover, but may stagnate without diversity; surface flight provides occasional improvements but limited by strict acceptance criterion",
+    "suitable_problem_scales": "Best for n < 200 due to O(n^2) crossover and O(population_size * n^2) per iteration; for n > 500, runtime becomes prohibitive; small instances (n < 50) may converge too quickly to good solutions",
+    "hyperparameters": [],
+    "profile_generated_at": "2026-07-30 11:14:20",
+    "profile_quality": "llm_generated"
+  }
+}

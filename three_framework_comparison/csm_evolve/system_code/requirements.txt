@@ -1,0 +1,4 @@
+matplotlib
+numpy
+requests
+numba==0.61.2

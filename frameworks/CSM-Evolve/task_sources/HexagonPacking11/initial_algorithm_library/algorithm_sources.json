@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "source_type": "user_supplied_and_task_generated",
+  "algorithm_count": 15,
+  "algorithms": [
+    {
+      "file": "algorithms/initial_01_hexagon_packing.py",
+      "attachment_id": "413de94f-9b08-491b-9576-cbe540c5de06"
+    },
+    {
+      "file": "algorithms/initial_03_hexagon_packing.py",
+      "attachment_id": "4c6f550a-1bc1-48e1-9bf5-7eb64466e3a3"
+    },
+    {
+      "file": "algorithms/initial_04_hexagon_packing.py",
+      "attachment_id": "a617e642-8ce8-4d74-b3ed-4339c5853569"
+    },
+    {
+      "file": "algorithms/initial_05_hexagon_packing.py",
+      "attachment_id": "f11ac13f-8fb3-4bdf-abf5-ef9cb5e18dfd"
+    },
+    {
+      "file": "algorithms/initial_06_hexagon_packing.py",
+      "attachment_id": "569f67b6-c292-4cb6-b9bd-d054ca12bdbc"
+    },
+    {
+      "file": "algorithms/initial_07_hexagon_packing.py",
+      "attachment_id": "033b706c-de1a-4618-98a5-f9fc86db66fa"
+    },
+    {
+      "file": "algorithms/initial_08_triangular_rows.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_09_concentric_rings.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_10_hex_spiral.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_11_rectangular_lattice.py",
+      "source_reference": "Generated for this benchmark task"
+    },
+    {
+      "file": "algorithms/initial_13_adaptive_annealing.py",
+      "attachment_id": "f82df1c1-a552-4017-b694-84d164cd7591",
+      "adapted": true
+    },
+    {
+      "file": "algorithms/initial_14_adaptive_annealing_variant.py",
+      "attachment_id": "a882d34d-9288-415e-9731-ef17e9a24dd4",
+      "adapted": true
+    },
+    {
+      "file": "algorithms/initial_15_lattice_subset_refinement.py",
+      "attachment_id": "aaaa7ec1-16b2-4b23-a2f1-a0ac156ecd4b",
+      "adapted": true
+    },
+    {
+      "file": "algorithms/initial_16_geometry_multistart.py",
+      "attachment_id": "e29a4f22-4aca-4cdb-a31b-aaca04ff33ac",
+      "adapted": true
+    },
+    {
+      "file": "algorithms/initial_17_lattice_local_search.py",
+      "attachment_id": "00c56d05-428c-42d3-87b3-85036eb85ee6",
+      "adapted": true
+    }
+  ]
+}

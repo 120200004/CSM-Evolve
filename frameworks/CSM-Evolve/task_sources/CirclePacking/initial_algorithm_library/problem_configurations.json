@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "source": "user-supplied initial algorithm library",
+  "shared_objective": {
+    "domain": "rectangle_perimeter_4_or_unit_square",
+    "region_size": 1.0,
+    "metric": "sum_radii",
+    "direction": "maximize",
+    "circle_radius": null
+  },
+  "instances": [
+    {
+      "id": "n21",
+      "num_circles": 21,
+      "container": "rectangle_perimeter_4"
+    },
+    {
+      "id": "n26",
+      "num_circles": 26,
+      "container": "unit_square"
+    },
+    {
+      "id": "n32",
+      "num_circles": 32,
+      "container": "unit_square"
+    }
+  ],
+  "adaptation_note": "The runner copies and adapts all 12 source algorithms to the selected instance, including the rectangular return contract for n21 and the circle-count and validity contract for n26 and n32."
+}

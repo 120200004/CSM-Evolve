@@ -1,0 +1,15 @@
+[project]
+name = "recob-csm-agent"
+version = "0.1.0"
+description = "A compact CSM-Evolve harness for the RECOB benchmark"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "autogluon.tabular==1.5.0",
+  "numpy>=1.25,<3",
+  "pandas>=2.0,<3",
+  "requests>=2.31,<3",
+  "scipy>=1.11,<2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

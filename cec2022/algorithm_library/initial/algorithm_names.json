@@ -1,0 +1,17 @@
+[
+  "de_rand_1_bin",
+  "de_best_1_bin",
+  "jade_lite",
+  "pso_constriction",
+  "real_coded_ga",
+  "evolution_strategy",
+  "simulated_annealing",
+  "artificial_bee_colony",
+  "grey_wolf_optimizer",
+  "whale_optimization",
+  "continuous_ant_colony",
+  "harmony_search",
+  "coordinate_search",
+  "lshade",
+  "s_lshade_dp"
+]

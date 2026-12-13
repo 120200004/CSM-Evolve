@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "source_type": "user_pasted_message_and_refined_variants",
+  "algorithm_count": 15,
+  "algorithms": [
+    {
+      "file": "algorithms/initial_01_multi_gaussian_differential_evolution.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_02_time_limited_gaussian_differential_evolution.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_04_gaussian_genetic_search.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_05_fixed_gaussian_differential_evolution.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_06_differential_evolution_local_refinement.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_07_multi_resolution_gaussian_search.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_08_random_restart_local_search.py",
+      "source_reference": "existing SecondAutocorrIneq seed"
+    },
+    {
+      "file": "algorithms/initial_10_gaussian_simulated_annealing.py",
+      "source_reference": "refined user-provided algorithm 10"
+    },
+    {
+      "file": "algorithms/initial_12_symmetric_gaussian_differential_evolution.py",
+      "source_reference": "refined user-provided algorithm 12"
+    },
+    {
+      "file": "algorithms/initial_13_adaptive_gaussian_de.py",
+      "source_reference": "user attachment 6df8f3bc-c9b8-4cf1-9abe-56d3228a0cdc; independently condensed and corrected"
+    },
+    {
+      "file": "algorithms/initial_14_symmetric_gaussian_refinement.py",
+      "source_reference": "user attachment 1c648fe0-6251-40d1-9133-eca200157ca9; independently condensed and corrected"
+    },
+    {
+      "file": "algorithms/initial_15_multiresolution_gaussian_search.py",
+      "source_reference": "user attachment d93c7280-b846-45f6-b7d9-488856364dbe; independently condensed and corrected"
+    },
+    {
+      "file": "algorithms/initial_16_sigma_collapse_hybrid.py",
+      "source_reference": "user attachment acf70ed3-6f3e-436a-8214-fd58e536b966; independently condensed and corrected"
+    },
+    {
+      "file": "algorithms/initial_17_spectral_diversity_de.py",
+      "source_reference": "user attachment 6022e77e-7aa9-4ffa-8077-ce01e2b3d3a9; independently condensed and corrected"
+    },
+    {
+      "file": "algorithms/initial_18_coarse_to_fine_population.py",
+      "source_reference": "user attachment c126a88e-669f-41f9-a15b-d042f16f57ac; independently condensed and corrected"
+    }
+  ],
+  "replaced_algorithms": [
+    {
+      "file": "initial_03_raw_sequence_local_optimization.py",
+      "reason": "4000-dimensional finite-difference L-BFGS-B; only accepts optimizer success and can fall back to constant output."
+    },
+    {
+      "file": "initial_09_high_population_gaussian_differential_evolution.py",
+      "reason": "Byte-identical to initial_05; no population-size distinction."
+    },
+    {
+      "file": "initial_11_spectral_flatness_local_optimization.py",
+      "reason": "5000-dimensional finite-difference optimization with spectral surrogate mixed into C2 selection; fallback discards useful nonconverged candidates."
+    }
+  ]
+}

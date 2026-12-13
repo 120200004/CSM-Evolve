@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "source_type": "user_pasted_attachment",
+  "algorithm_count": 15,
+  "algorithms": [
+    {
+      "file": "algorithms/initial_01_distance_refinement.py",
+      "attachment_id": "ab6b96a1-d1e4-4181-8633-548fa9a8adf9"
+    },
+    {
+      "file": "algorithms/initial_02_spherical_annealing.py",
+      "attachment_id": "7dc6dfa3-8ba8-41dd-a3a3-bf5a9d12816c"
+    },
+    {
+      "file": "algorithms/initial_03_force_directed.py",
+      "attachment_id": "60b23ed3-b4b8-486b-87ae-a807ace07af9"
+    },
+    {
+      "file": "algorithms/initial_04_spherical_annealing_variant.py",
+      "attachment_id": "7a219e29-3844-4027-9293-0f8fc4783cb8"
+    },
+    {
+      "file": "algorithms/initial_05_template_refinement.py",
+      "attachment_id": "91e272f1-53df-4610-8f3c-703e72392382"
+    },
+    {
+      "file": "algorithms/initial_06_differential_evolution.py",
+      "attachment_id": "6342e347-2b4c-4c0a-b613-64dbfa0fadeb"
+    },
+    {
+      "file": "algorithms/initial_07_firefly_cmaes.py",
+      "attachment_id": "18f1f6e1-c4d6-4bbe-91c7-6c03d34ecb56"
+    },
+    {
+      "file": "algorithms/initial_08_firefly.py",
+      "attachment_id": "2638c328-51d0-476c-b7a6-b591972e2a25"
+    },
+    {
+      "file": "algorithms/initial_09_cmaes.py",
+      "attachment_id": "a9958182-6eb7-4afd-b055-c5eca06304c9"
+    },
+    {
+      "file": "algorithms/initial_10_hybrid_refinement.py",
+      "attachment_id": "79f40da2-f203-43c1-9fdc-19c6c8b2d845"
+    },
+    {"file": "algorithms/initial_13_fibonacci_annealing.py", "source": "user supplied inline algorithm"},
+    {"file": "algorithms/initial_14_sphere_restart.py", "source": "user supplied inline algorithm"},
+    {"file": "algorithms/initial_15_firefly_covariance.py", "attachment_id": "23960fc8-7c3a-4bdd-be23-0819f04aa518"},
+    {"file": "algorithms/initial_16_farthest_cube_relaxation.py", "attachment_id": "aff3b8af-8790-4f84-b4a2-1400d21d3bf2"},
+    {"file": "algorithms/initial_17_reflected_annealing.py", "attachment_id": "2d92d309-698c-457d-87a2-23ab51eabd7b"}
+  ]
+}

@@ -1,0 +1,1801 @@
+{
+  "initial_01_firefly": {
+    "algorithm_name": "initial_01_firefly",
+    "algorithm_type": "Hybrid metaheuristic: Firefly Algorithm with local refinement (L-BFGS-B, SLSQP) and multi-start",
+    "core_idea": "Minimizes (d_max/d_min)^2 by simulating firefly attraction: fireflies move toward brighter (lower objective) ones with distance-dependent attractiveness, combined with structured initialization, periodic restart, multiple runs, and local optimization.",
+    "characteristics": [
+      "Uses pdist from scipy to compute pairwise distances between points.",
+      "Objective function clips coordinates to [0,1] before computing d_min/d_max.",
+      "Penalty of 1e6 if ratio is zero (degenerate configurations).",
+      "Initializes fireflies randomly, with first firefly set to hex grid plus noise, second to spiral pattern.",
+      "Adaptive randomization factor: alpha_t = alpha * (0.9^iteration).",
+      "Movement: firefly i moves toward brighter j with attractiveness beta0 * exp(-gamma * r^2) plus random step.",
+      "Boundary handling via np.clip to [0,1] after movement.",
+      "Every 50 iterations, worst 5 fireflies are reset near the best firefly with Gaussian noise.",
+      "After firefly phase, runs 3 additional firefly runs with different parameters, then 10 rounds of L-BFGS-B refinement with perturbation restarts, and final SLSQP refinement."
+    ],
+    "advantages": [
+      "Multiple initialization strategies (random, hex grid, spiral) enhance exploration.",
+      "Hybrid approach combines global search (firefly) with local refinement (L-BFGS-B, SLSQP) for precise optimization.",
+      "Robust handling of invalid configurations via penalty and clipping.",
+      "Periodic restart of worst fireflies near current best helps maintain diversity while focusing on promising regions."
+    ],
+    "disadvantages": [
+      "High computational cost due to nested loops over fireflies and iterations, plus multiple runs and local optimizations.",
+      "Stochastic nature does not guarantee global optimum.",
+      "Parameter choices (alpha, beta0, gamma, population size, iterations) are fixed and may require tuning for other problem sizes.",
+      "Objective evaluation is expensive due to pairwise distance computation (O(N^2) per evaluation)."
+    ],
+    "time_complexity": "O(max_iter * n_fireflies^2 * (dim + N^2)) per run, where N=16, dim=32; plus additional cost from multiple runs and local optimizers (L-BFGS-B, SLSQP) with their own iteration counts.",
+    "space_complexity": "O(n_fireflies * dim) for storing fireflies and light intensity; O(dim) for best solution.",
+    "hyperparameters": [
+      {
+        "name": "n_fireflies",
+        "value": "40",
+        "type": "int",
+        "description": "Number of fireflies (candidate solutions) in the population. Larger values increase exploration but raise computational cost.",
+        "typical_range": "10-100",
+        "impact": "Higher values improve diversity and solution quality at the cost of runtime; lower values may lead to premature convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iter",
+        "value": "300",
+        "type": "int",
+        "description": "Maximum number of iterations for the firefly algorithm. More iterations allow better convergence but increase runtime.",
+        "typical_range": "100-1000",
+        "impact": "Insufficient iterations may stop before convergence; excessive iterations provide diminishing returns.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "alpha",
+        "value": "0.5",
+        "type": "float",
+        "description": "Randomization factor controlling the random step size in firefly movement. It decays adaptively with iteration (alpha_t = alpha * 0.9^iteration).",
+        "typical_range": "0.1-1.0",
+        "impact": "Higher alpha promotes exploration; lower alpha focuses on exploitation. The decay schedule balances both phases.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "beta0",
+        "value": "1.0",
+        "type": "float",
+        "description": "Maximum attractiveness (base attraction) at zero distance between fireflies.",
+        "typical_range": "0.5-2.0",
+        "impact": "Controls the strength of attraction toward brighter fireflies. Higher beta0 speeds up convergence but may cause premature clustering.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "gamma",
+        "value": "1.0",
+        "type": "float",
+        "description": "Light absorption coefficient that controls the decrease of attractiveness with distance (beta = beta0 * exp(-gamma * r^2)).",
+        "typical_range": "0.01-10.0",
+        "impact": "Small gamma makes attraction long-range, aiding global search; large gamma limits attraction to nearby fireflies, aiding local refinement.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "maxiter",
+        "value": "500",
+        "type": "int",
+        "description": "Maximum number of iterations for the L-BFGS-B local refinement optimizer used after the firefly phase.",
+        "typical_range": "100-1000",
+        "impact": "Higher values allow finer local optimization but increase runtime; lower values may leave the solution suboptimal.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "ftol",
+        "value": "1e-12",
+        "type": "float",
+        "description": "Tolerance for function value change in the L-BFGS-B optimizer, controlling convergence precision.",
+        "typical_range": "1e-12 to 1e-6",
+        "impact": "Tighter tolerance yields more precise results but may require more iterations; looser tolerance speeds up the refinement.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "medium - integrates multiple optimization techniques (firefly, L-BFGS-B, SLSQP) with parameter tuning and restart logic, but code is straightforward.",
+    "combination_potential": "The implementation explicitly combines Firefly Algorithm with L-BFGS-B and SLSQP local optimizers, and uses multiple runs; it can be extended to other local optimizers or other metaheuristics.",
+    "exploration_exploitation_balance": "Exploration is driven by random initialization, random movement, and periodic reset of worst fireflies; exploitation is driven by attraction toward brighter fireflies and local refinement steps. The decaying alpha reduces exploration over iterations.",
+    "parameter_sensitivity": "Sensitivity to alpha, beta0, gamma, and population size is not analyzed in code; they are fixed. Adaptive alpha reduces sensitivity to initial alpha somewhat, but other parameters remain fixed.",
+    "convergence_behavior": "The firefly loop runs a fixed number of iterations without early stopping; best score updates when improved. Local optimizers use ftol=1e-12 for convergence precision, but overall convergence is not guaranteed due to stochastic nature.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D, so small-scale; the O(N^2) objective and O(n_fireflies^2) loops make it less suitable for large N."
+  },
+  "initial_02_cmaes": {
+    "algorithm_name": "initial_02_cmaes",
+    "algorithm_type": "Hybrid: CMA-ES (evolutionary strategy) + L-BFGS-B (local gradient-based)",
+    "core_idea": "Minimize (d_max/d_min)^2 by first using CMA-ES with multiple initializations (hexagonal and spiral) and step sizes (0.2, 0.3, 0.4) to explore the search space, then refining the best solution with L-BFGS-B and 15 perturbed restarts.",
+    "characteristics": [
+      "CMA-ES population size is 14 (4 + int(3*log(32))), with 7 parents used for recombination.",
+      "Multiple restarts: 2 initialization methods × 3 sigma values = 6 CMA-ES runs.",
+      "L-BFGS-B refinement includes 15 restarts with Gaussian perturbation (std=0.03).",
+      "Boundary handling: all candidate points are clipped to [0,1] in the objective and after updates.",
+      "Deterministic: random seed 42 set for both NumPy and Python's random module."
+    ],
+    "advantages": [
+      "Combines global search (CMA-ES) with local refinement (L-BFGS-B) to escape local minima.",
+      "Multiple restarts and step sizes increase the chance of finding a good solution.",
+      "Boundary clipping ensures points always remain within the domain."
+    ],
+    "disadvantages": [
+      "Objective is not smooth (d_min can be zero), which may hinder L-BFGS-B's finite-difference gradient approximation.",
+      "Many hyperparameters (learning rates, damping, etc.) require tuning; the code only tries three sigma values.",
+      "No explicit duplicate-point handling; if points coincide, d_min=0 and objective returns a large penalty (1e6), which may trap the search."
+    ],
+    "time_complexity": "CMA-ES per iteration: O(lambda * n^2) for evaluating lambda=14 candidates (each pdist is O(n^2)) and O(n^2) for covariance updates. With max_iter=400 and 6 runs, total O(6 * 400 * (lambda * n^2 + n^2)). L-BFGS-B per iteration: O(n^3) if finite differences are used (n+1 objective evaluations each O(n^2)), with maxiter=500 and 15 restarts, total O(15 * 500 * n^3). For n=32, this is dominated by L-BFGS-B, but overall complexity is roughly O(max_iter * lambda * n^2 + num_restarts * lbfgs_maxiter * n^3).",
+    "space_complexity": "O(n^2) due to storing covariance matrix C (n×n), population arx (lambda×n), and evolution paths pc, ps (length n). L-BFGS-B stores a limited memory history of O(m*n) where m is small. Overall O(n^2) for n=32.",
+    "hyperparameters": [
+      {
+        "name": "sigma0",
+        "value": "0.3",
+        "type": "float",
+        "description": "Initial step size for CMA-ES. The algorithm tries 0.2, 0.3, and 0.4 as initial step sizes in the outer loop.",
+        "typical_range": "0.1 - 0.5",
+        "impact": "Controls the initial exploration range. Larger values increase exploration but may slow convergence; smaller values refine local search.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iter",
+        "value": "500",
+        "type": "int",
+        "description": "Maximum number of CMA-ES iterations. In the actual runs, it is set to 400.",
+        "typical_range": "100 - 1000",
+        "impact": "More iterations allow better convergence but increase computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "population_size",
+        "value": "14",
+        "type": "int",
+        "description": "Number of candidate solutions generated per CMA-ES generation. Computed as 4 + int(3 * log(n)) where n=32.",
+        "typical_range": "4 + 3ln(n) to 10 + 3ln(n)",
+        "impact": "Larger populations increase diversity and robustness but slow down each iteration.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_parents",
+        "value": "7",
+        "type": "int",
+        "description": "Number of top candidates used for recombination in CMA-ES. Set to population_size // 2.",
+        "typical_range": "lambda/2",
+        "impact": "Determines selection pressure. Fewer parents increase exploitation; more parents increase exploration.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "learning_rate_cc",
+        "value": "0.114",
+        "type": "float",
+        "description": "Cumulative evolution path learning rate for covariance matrix adaptation.",
+        "typical_range": "0.05 - 0.2",
+        "impact": "Affects the adaptation speed of the covariance matrix. Higher values give more weight to recent evolution paths.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "learning_rate_cs",
+        "value": "0.1523",
+        "type": "float",
+        "description": "Step-size control learning rate for the evolution path.",
+        "typical_range": "0.1 - 0.3",
+        "impact": "Controls how quickly the step size adapts. Higher values increase sensitivity to recent changes.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "learning_rate_c1",
+        "value": "0.001797",
+        "type": "float",
+        "description": "Learning rate for rank-one update of the covariance matrix.",
+        "typical_range": "0.001 - 0.01",
+        "impact": "Influences the influence of the current best solution on covariance adaptation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "learning_rate_cmu",
+        "value": "0.00435",
+        "type": "float",
+        "description": "Learning rate for rank-mu update of the covariance matrix.",
+        "typical_range": "0.001 - 0.02",
+        "impact": "Controls the contribution of all parents to covariance adaptation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "damps",
+        "value": "1.1523",
+        "type": "float",
+        "description": "Damping parameter for step-size update.",
+        "typical_range": "1.0 - 2.0",
+        "impact": "Moderates the step-size change; larger values make step-size adjustments smoother.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "sigma_max",
+        "value": "0.5",
+        "type": "float",
+        "description": "Maximum allowed step size for CMA-ES to prevent excessive exploration.",
+        "typical_range": "0.3 - 1.0",
+        "impact": "Limits the magnitude of parameter changes, preventing unstable behavior.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "sigma_tol",
+        "value": "1e-10",
+        "type": "float",
+        "description": "Convergence tolerance for step size. If sigma falls below this, CMA-ES stops.",
+        "typical_range": "1e-12 - 1e-6",
+        "impact": "Tightens or loosens the convergence criterion; smaller values allow more precise convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbfgs_maxiter",
+        "value": "500",
+        "type": "int",
+        "description": "Maximum iterations for the L-BFGS-B refinement. The initial refinement uses 500, and restart runs use 300.",
+        "typical_range": "100 - 1000",
+        "impact": "Affects the thoroughness of local refinement; more iterations can improve the final solution.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbfgs_ftol",
+        "value": "1e-12",
+        "type": "float",
+        "description": "Function tolerance for L-BFGS-B convergence.",
+        "typical_range": "1e-14 - 1e-8",
+        "impact": "Tighter tolerance yields more precise local optimization but increases runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_restarts",
+        "value": "15",
+        "type": "int",
+        "description": "Number of L-BFGS-B restarts with perturbation for local refinement.",
+        "typical_range": "5 - 30",
+        "impact": "More restarts improve the chance of escaping local optima but increase computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "perturbation_noise",
+        "value": "0.03",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the current best solution for L-BFGS-B restarts.",
+        "typical_range": "0.01 - 0.1",
+        "impact": "Controls the diversity of restart points; larger noise explores more but may disrupt good solutions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "seed",
+        "value": "42",
+        "type": "int",
+        "description": "Random seed for NumPy and Python's random module to ensure reproducibility.",
+        "typical_range": "any integer",
+        "impact": "Affects the randomness of initialization and perturbations; changing it may yield different results.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "hex_offset",
+        "value": "0.125",
+        "type": "float",
+        "description": "Offset used in hexagonal initialization to stagger rows.",
+        "typical_range": "0.0 - 0.25",
+        "impact": "Influences the initial point distribution pattern, potentially affecting convergence speed.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "hex_noise",
+        "value": "0.02",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to hexagonal initialization points.",
+        "typical_range": "0.0 - 0.1",
+        "impact": "Adds randomness to the initial configuration to avoid symmetry and improve exploration.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "init_lower",
+        "value": "0.02",
+        "type": "float",
+        "description": "Lower bound for clipping initial points to keep them away from the boundary.",
+        "typical_range": "0.0 - 0.1",
+        "impact": "Prevents points from being placed exactly on the boundary, which may cause degenerate distances.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "init_upper",
+        "value": "0.98",
+        "type": "float",
+        "description": "Upper bound for clipping initial points to keep them away from the boundary.",
+        "typical_range": "0.9 - 1.0",
+        "impact": "Ensures initial points are strictly inside the unit square.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "spiral_radius",
+        "value": "0.4",
+        "type": "float",
+        "description": "Scaling factor for the radius in spiral initialization.",
+        "typical_range": "0.3 - 0.5",
+        "impact": "Controls how spread out the initial spiral points are; larger values spread points more.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "sigma_values",
+        "value": "[0.2, 0.3, 0.4]",
+        "type": "str",
+        "description": "List of initial step sizes tried for CMA-ES in the outer loop.",
+        "typical_range": "0.1 - 0.5",
+        "impact": "Multiple runs with different initial step sizes improve robustness by exploring different scales.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "high",
+    "combination_potential": "The implementation explicitly combines CMA-ES for global exploration and L-BFGS-B for local exploitation, with multiple restarts and perturbations to enhance search diversity.",
+    "exploration_exploitation_balance": "CMA-ES provides exploration via step-size control and covariance adaptation; L-BFGS-B focuses on exploitation. Multiple restarts (both CMA-ES and L-BFGS-B) add exploration, while the final refinement uses the best found solution.",
+    "parameter_sensitivity": "Sensitive to sigma0, learning rates, and population size. The code tries three sigma0 values (0.2, 0.3, 0.4) to mitigate sensitivity, but other parameters (e.g., learning rates) are fixed and not tuned.",
+    "convergence_behavior": "CMA-ES stops when sigma < 1e-10 or max_iter (400) is reached. L-BFGS-B stops when ftol=1e-12 or maxiter is reached. No guarantee of global optimality; the algorithm returns the best solution found across all runs.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D (32 variables); suitable for small-scale problems where exhaustive search is infeasible."
+  },
+  "initial_03_hybrid_distance": {
+    "algorithm_name": "initial_03_hybrid_distance",
+    "algorithm_type": "Hybrid metaheuristic combining multi-start initialization, swarm optimization (firefly algorithm), and local refinement (Powell, L-BFGS-B, SLSQP)",
+    "core_idea": "Generates diverse initial point configurations, deduplicates them, seeds a firefly population, evolves it for 200 generations (with decreasing randomness and periodic restarts), then refines elite solutions using local optimizers and a micro-tuning loop. The objective is to minimize combined_score = (d_max/d_min)^2, equivalent to maximizing the ratio of minimum to maximum pairwise distance.",
+    "characteristics": [
+      "Multi-template initialization with six distinct geometric patterns (hexagonal grid, golden spiral, distorted grid, boundary-internal mix, Halton sequence, circular projection) plus mirrored variants.",
+      "Deduplication via configuration hash based on distance percentiles (25th, 50th, 75th) and boundary signature.",
+      "Firefly algorithm with attractiveness based on inverse objective value, using beta0=1.0 and gamma=0.65; randomness (alpha) decays by 0.98 each generation.",
+      "Active mutation operator that pushes the closest pair apart (by 0.01 units) and pulls the farthest pair together (by 0.005 factor), plus boundary sliding for near-boundary points.",
+      "Force refinement using repulsive forces (inverse square distance) and boundary forces to keep points within [0.01, 0.99].",
+      "Local refinement of top 4 elite solutions via Powell method (80 iterations) with sigma adaptively set as min(0.12, max(0.035, 0.45 * d_min)).",
+      "Final refinement stages: 3 L-BFGS-B restarts (maxiter 50) and one SLSQP run (maxiter 100) on the best solution.",
+      "Micro-tuning loop (max 32 iterations) that applies active mutation, force refinement (3 iterations), and repair, with early stopping if no improvement for 8 consecutive iterations."
+    ],
+    "advantages": [
+      "Diverse initialization (12+ candidates) improves exploration of the solution space.",
+      "Hybrid approach combines global search (firefly) with local refinement (Powell, L-BFGS-B, SLSQP) to balance exploration and exploitation.",
+      "Repair function ensures feasibility: clips to [0.01, 0.99] and separates points closer than 0.005.",
+      "Adaptive sigma for local refinement based on current d_min allows step size to scale with the problem's characteristic distance.",
+      "Deduplication via configuration hash avoids redundant evaluations of similar candidates."
+    ],
+    "disadvantages": [
+      "High computational cost: firefly algorithm requires O(P^2 * n^2) per generation (P=40, n=16, G=200), plus local optimizers.",
+      "Many parameters (alpha, beta0, gamma, restart probabilities, sigma, etc.) are fixed; sensitivity is not analyzed, making tuning difficult.",
+      "The objective is non-smooth (min/max distances), so gradient-based methods (Powell, L-BFGS-B, SLSQP) may converge to poor local optima.",
+      "The code is hard-coded for n=16 points in 2D; operations like O(n^2) distance computations and fixed templates limit scalability to larger n or higher dimensions.",
+      "Randomness in initialization and restarts leads to variability in results; no deterministic guarantee of global optimality."
+    ],
+    "time_complexity": "O(G * P^2 * n^2) where G = max_gen (200), P = population_size (40), n = number of points (16). Each generation computes fitness for all individuals (O(P * n^2)) and pairwise comparisons for firefly movement (O(P^2 * n^2)). Local refinements add additional cost but are bounded by fixed iterations.",
+    "space_complexity": "O(P * n + n^2) for storing the population (P individuals of size n*2) and temporary n x n distance matrices in functions like get_closest_and_farthest_pairs.",
+    "hyperparameters": [
+      {
+        "name": "population_size",
+        "value": "40",
+        "type": "int",
+        "description": "Number of individuals in the firefly algorithm population.",
+        "typical_range": "10-100",
+        "impact": "Larger populations increase diversity and exploration but raise computational cost; too small may cause premature convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "alpha",
+        "value": "0.35",
+        "type": "float",
+        "description": "Initial randomness factor for firefly movement, controls the magnitude of random perturbations.",
+        "typical_range": "0.1-0.5",
+        "impact": "Higher alpha increases exploration but may slow convergence; lower alpha promotes exploitation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "beta0",
+        "value": "1.0",
+        "type": "float",
+        "description": "Attractiveness at zero distance, determines the maximum attraction strength between fireflies.",
+        "typical_range": "0.5-2.0",
+        "impact": "Larger beta0 intensifies attraction, leading to faster convergence but risk of premature clustering.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "gamma",
+        "value": "0.65",
+        "type": "float",
+        "description": "Light absorption coefficient, controls the decay of attractiveness with distance.",
+        "typical_range": "0.1-1.0",
+        "impact": "Higher gamma reduces long-range attraction, preserving diversity; lower gamma increases global attraction.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_gen",
+        "value": "200",
+        "type": "int",
+        "description": "Maximum number of generations for the firefly algorithm.",
+        "typical_range": "50-500",
+        "impact": "More generations allow deeper optimization but increase runtime; too few may stop prematurely.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "alpha_decay",
+        "value": "0.98",
+        "type": "float",
+        "description": "Multiplicative decay factor applied to alpha each generation to gradually reduce randomness.",
+        "typical_range": "0.9-0.99",
+        "impact": "Faster decay (lower value) shifts from exploration to exploitation sooner; slower decay maintains exploration longer.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "cma_generations",
+        "value": "80",
+        "type": "int",
+        "description": "Number of iterations for the local refinement optimizer (Powell method) applied to elite solutions.",
+        "typical_range": "20-200",
+        "impact": "Higher values improve local convergence but increase computation; too low may leave solutions under-refined.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "sigma",
+        "value": "computed",
+        "type": "float",
+        "description": "Step size for the local refinement, adaptively set as min(0.12, max(0.035, 0.45 * d_min)) where d_min is the minimum pairwise distance of the input solution.",
+        "typical_range": "0.03-0.12",
+        "impact": "Controls perturbation magnitude during local search; too large may overshoot, too small may get stuck.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "elite_count",
+        "value": "4",
+        "type": "int",
+        "description": "Number of top solutions selected from the firefly population for local refinement.",
+        "typical_range": "1-10",
+        "impact": "More elites increase chances of finding a good refinement but raise computational cost; fewer may miss promising regions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "top_candidates_count",
+        "value": "12",
+        "type": "int",
+        "description": "Number of best initial candidates retained after deduplication to seed the firefly population.",
+        "typical_range": "5-20",
+        "impact": "Controls diversity of initial population; too few may lack variety, too many may dilute quality.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "force_refine_iterations",
+        "value": "3",
+        "type": "int",
+        "description": "Number of force-directed refinement iterations applied during micro-tuning.",
+        "typical_range": "1-10",
+        "impact": "More iterations improve local spacing but may over-perturb; fewer preserve current structure.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "repair_min_dist_threshold",
+        "value": "0.005",
+        "type": "float",
+        "description": "Minimum allowable distance between points during repair; points closer than this are pushed apart.",
+        "typical_range": "0.001-0.01",
+        "impact": "Prevents overlapping points, but too high may distort the distribution.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbfgsb_restarts",
+        "value": "3",
+        "type": "int",
+        "description": "Number of perturbed restarts for L-BFGS-B optimization on the best solution.",
+        "typical_range": "1-5",
+        "impact": "More restarts increase chances of escaping local minima but add computational overhead.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbfgsb_maxiter",
+        "value": "50",
+        "type": "int",
+        "description": "Maximum iterations for each L-BFGS-B optimization run.",
+        "typical_range": "20-100",
+        "impact": "Higher values allow more thorough local search; lower values may terminate early.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "slsqp_maxiter",
+        "value": "100",
+        "type": "int",
+        "description": "Maximum iterations for the final SLSQP optimization.",
+        "typical_range": "50-200",
+        "impact": "Controls final convergence quality; too low may leave the solution suboptimal.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "micro_tune_iterations",
+        "value": "32",
+        "type": "int",
+        "description": "Maximum number of micro-tuning iterations combining active mutation and force refinement.",
+        "typical_range": "10-50",
+        "impact": "More iterations allow finer adjustments but increase runtime; too few may miss improvements.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_no_improvement",
+        "value": "8",
+        "type": "int",
+        "description": "Early stopping threshold for micro-tuning: stops if no improvement for this many consecutive iterations.",
+        "typical_range": "3-15",
+        "impact": "Lower values save time but may stop prematurely; higher values risk wasting computation.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "high",
+    "combination_potential": "The implementation explicitly combines multiple techniques: multi-start initialization, swarm optimization (firefly), local search (Powell, L-BFGS-B, SLSQP), and heuristic repair/mutation. This hybrid approach is a central feature of the code.",
+    "exploration_exploitation_balance": "Exploration is driven by random initialization, firefly randomness (alpha decay), and restarts of the worst 20% of the population (with 50% from best solution, 30% from templates, 20% mirrored). Exploitation is achieved through local refinement of elite solutions and the micro-tuning loop with active mutation and force refinement.",
+    "parameter_sensitivity": "The code fixes many parameters (e.g., alpha=0.35, beta0=1.0, gamma=0.65, restart probabilities, sigma formula). Sensitivity is not analyzed, but adaptive sigma based on d_min suggests some responsiveness to problem scale. The algorithm's performance likely depends on these values, especially alpha decay and restart probabilities.",
+    "convergence_behavior": "The algorithm runs a fixed number of generations (200) and then applies local optimizers; no convergence guarantee is provided. The micro-tuning loop uses early stopping after 8 consecutive iterations without improvement, but the overall process is not proven to converge to a global optimum.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D. The code assumes fixed n=16 and uses O(n^2) operations (pdist, distance matrices) and fixed templates that may not scale to larger n or higher dimensions."
+  },
+  "initial_04_simulated_annealing": {
+    "algorithm_name": "initial_04_simulated_annealing",
+    "algorithm_type": "Hybrid: simulated annealing with L-BFGS-B local refinement",
+    "core_idea": "Minimizes (d_max/d_min)^2 by first running simulated annealing with a hexagonal grid initialization and dynamic step size, then refining the best solution with L-BFGS-B under box constraints, including multiple restarts.",
+    "characteristics": [
+      "Uses hexagonal grid initialization (4x4) with Gaussian noise (std=0.02) and clips to [0.02, 0.98]",
+      "Simulated annealing with temperature cooling rate 0.99975 and minimum temperature 1e-12",
+      "Dynamic step size: step_size = 0.015 * (temperature^0.3) + 0.005",
+      "Periodic reset to best solution every 3000 iterations during SA",
+      "Multiple SA restarts (5) with perturbation of best solution (std=0.015)",
+      "L-BFGS-B refinement with box bounds [0,1] and multiple random starts (std=0.03)",
+      "Objective function clips points to [0,1] during evaluation",
+      "Uses scipy.spatial.distance.pdist to compute pairwise distances",
+      "Handles degenerate case (d_max==0) by returning ratio 0",
+      "Random seeds set to 42 for reproducibility"
+    ],
+    "advantages": [
+      "Combines global exploration (SA) with local exploitation (L-BFGS-B)",
+      "Multiple restarts help escape local optima",
+      "Dynamic step size balances exploration and exploitation as temperature decreases",
+      "Box constraints ensure all points remain in [0,1]^2",
+      "Reproducible due to fixed random seeds"
+    ],
+    "disadvantages": [
+      "Objective is non-smooth due to min/max distances, which may cause issues for gradient-based L-BFGS-B",
+      "No explicit duplicate-point handling; if points coincide, d_min=0 leads to score=1e6, which may be undesirable",
+      "Fixed iteration counts (60000 SA, 40000 restarts) may be insufficient for complex landscapes",
+      "Hexagonal initialization is hard-coded for n=16 (4x4 grid), limiting scalability",
+      "L-BFGS-B assumes smoothness and may converge to poor local minima on non-smooth objective"
+    ],
+    "time_complexity": "O(n^2) per objective evaluation due to pdist; total complexity scales with total iterations (SA: 60000 + 5*40000 = 260000; L-BFGS-B: up to 10 runs * up to 500 iterations each)",
+    "space_complexity": "O(n^2) for storing pairwise distances during pdist, otherwise O(n) for point storage and auxiliary arrays",
+    "hyperparameters": [
+      {
+        "name": "random_seed",
+        "value": "42",
+        "type": "int",
+        "description": "Random seed for numpy and Python random to ensure reproducibility.",
+        "typical_range": "any integer",
+        "impact": "Controls the stochastic behavior of the algorithm; different seeds may lead to different results.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "initial_temperature",
+        "value": "1.0",
+        "type": "float",
+        "description": "Starting temperature for simulated annealing.",
+        "typical_range": "0.1 to 10.0",
+        "impact": "Higher initial temperature allows more exploration; lower may converge faster but risk local optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "cooling_rate",
+        "value": "0.99975",
+        "type": "float",
+        "description": "Multiplicative factor applied to temperature at each iteration.",
+        "typical_range": "0.9 to 0.99999",
+        "impact": "Determines the speed of cooling; closer to 1 gives slower cooling and better exploration but longer runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "min_temperature",
+        "value": "1e-12",
+        "type": "float",
+        "description": "Minimum temperature threshold; temperature is clamped to this value.",
+        "typical_range": "1e-15 to 1e-6",
+        "impact": "Prevents division by zero and ensures acceptance probability remains defined; lower values allow longer exploitation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iterations_sa",
+        "value": "60000",
+        "type": "int",
+        "description": "Maximum number of iterations for the main simulated annealing loop.",
+        "typical_range": "10000 to 200000",
+        "impact": "More iterations improve solution quality but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iterations_restart",
+        "value": "40000",
+        "type": "int",
+        "description": "Maximum iterations for simulated annealing during restart attempts.",
+        "typical_range": "10000 to 100000",
+        "impact": "Controls effort per restart; more iterations may find better solutions but increase total runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_restarts",
+        "value": "5",
+        "type": "int",
+        "description": "Number of restart attempts after the initial SA run.",
+        "typical_range": "1 to 20",
+        "impact": "More restarts increase chances of escaping local optima but also increase total runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "restart_perturbation",
+        "value": "0.015",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the best solution to create a restart starting point.",
+        "typical_range": "0.005 to 0.05",
+        "impact": "Determines how far the restart explores from the current best; too small may not escape, too large may lose good structure.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "step_size_base",
+        "value": "0.015",
+        "type": "float",
+        "description": "Base coefficient for the dynamic step size in neighbor generation, scaled by temperature.",
+        "typical_range": "0.005 to 0.05",
+        "impact": "Controls the magnitude of random moves; larger values promote exploration, smaller values promote refinement.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "step_size_min",
+        "value": "0.005",
+        "type": "float",
+        "description": "Minimum step size added to the dynamic step size formula.",
+        "typical_range": "0.001 to 0.01",
+        "impact": "Ensures a minimum perturbation even at very low temperatures, preventing premature convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "neighbor_step_size",
+        "value": "0.03",
+        "type": "float",
+        "description": "Default step size in the neighbor_move function when not overridden (unused in the main loop but present as a default).",
+        "typical_range": "0.01 to 0.1",
+        "impact": "If used, controls the magnitude of random perturbations; in the current code it is overridden.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "reset_interval",
+        "value": "3000",
+        "type": "int",
+        "description": "Number of iterations after which the current solution is reset to the best found so far.",
+        "typical_range": "1000 to 10000",
+        "impact": "Periodically re-seeding to the best solution helps maintain progress but may reduce exploration if too frequent.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbgfs_maxiter",
+        "value": "500",
+        "type": "int",
+        "description": "Maximum iterations for the L-BFGS-B local refinement on the best solution.",
+        "typical_range": "100 to 1000",
+        "impact": "More iterations allow finer local optimization but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbgfs_maxiter_restart",
+        "value": "300",
+        "type": "int",
+        "description": "Maximum iterations for L-BFGS-B when refining a perturbed restart solution.",
+        "typical_range": "100 to 1000",
+        "impact": "Controls the effort for local refinement from perturbed starts; affects final solution quality.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "lbgfs_ftol",
+        "value": "1e-12",
+        "type": "float",
+        "description": "Function tolerance for convergence in L-BFGS-B.",
+        "typical_range": "1e-14 to 1e-8",
+        "impact": "Tighter tolerance yields more precise optima but may require more iterations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "perturbation_lbgfs",
+        "value": "0.03",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the best solution before L-BFGS-B restart refinement.",
+        "typical_range": "0.01 to 0.1",
+        "impact": "Controls the diversity of starting points for local refinement; larger values explore more but may deviate too far.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "hex_init_noise",
+        "value": "0.02",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the hexagonal grid initial points.",
+        "typical_range": "0.0 to 0.05",
+        "impact": "Adds randomness to the initial configuration; affects the starting state of simulated annealing.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "medium: combines SA and L-BFGS-B using standard libraries (numpy, scipy), but requires careful parameter tuning and handling of non-smooth objectives",
+    "combination_potential": "The code explicitly combines simulated annealing with L-BFGS-B local refinement; this two-stage pattern can be adapted to other global-local hybrid strategies (e.g., genetic algorithm + gradient descent).",
+    "exploration_exploitation_balance": "SA's temperature and dynamic step size control exploration vs exploitation; periodic resets to the best solution and L-BFGS-B refinement enhance exploitation.",
+    "parameter_sensitivity": "Many hyperparameters (cooling rate, step size formula, reset interval, restart count, perturbation sizes, L-BFGS-B tolerances) are set; their impact is not analyzed, but the dynamic step size and cooling rate likely affect convergence.",
+    "convergence_behavior": "SA runs for fixed iterations with temperature cooling to near zero, causing acceptance probability to drop; L-BFGS-B stops based on ftol=1e-12 and maxiter; no theoretical convergence guarantee.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D; hex_init assumes a 4x4 grid, and array shapes are fixed; scaling to other n would require modifications."
+  },
+  "initial_05_farthest_point": {
+    "algorithm_name": "initial_05_farthest_point",
+    "algorithm_type": "Heuristic stochastic local search (hill-climbing) with greedy farthest-point seeding",
+    "core_idea": "Construct an initial 16-point set via farthest-point sampling from 1200 random candidates plus the four corners, then refine the set by repeatedly perturbing a single randomly chosen coordinate with Gaussian noise at decreasing scales (0.05, 0.02, 0.008), accepting only perturbations that reduce the score (d_max/d_min)^2.",
+    "characteristics": [
+      "Initialization: farthest-point sampling greedily maximizes the minimum distance to already selected points over 1200 random candidates plus the four corners.",
+      "Refinement: 250 iterations per scale, each perturbing one randomly selected point with Gaussian noise of the current scale.",
+      "Acceptance criterion: strictly improvement-only (hill-climbing); a trial is accepted only if its score is lower than the current best.",
+      "Boundary handling: coordinates are clipped to [0,1] after each perturbation.",
+      "Score computation uses scipy.spatial.distance.pdist to compute all pairwise Euclidean distances, with an epsilon of 1e-8 to avoid division by zero.",
+      "Deterministic random seed (105) for reproducibility of candidate generation and perturbations."
+    ],
+    "advantages": [
+      "Simple to implement and computationally efficient for n=16 (750 evaluations of O(n^2) each).",
+      "Farthest-point initialization provides a well-spread starting configuration that covers the domain.",
+      "Multi-scale refinement balances exploration (large perturbations) and exploitation (small perturbations).",
+      "Fixed seed ensures reproducible results."
+    ],
+    "disadvantages": [
+      "No global optimality guarantee; hill-climbing can get stuck in local minima.",
+      "Only one point is perturbed per trial, limiting the ability to escape local optima through coordinated moves.",
+      "Fixed number of iterations per scale without convergence criteria may waste computation or stop prematurely.",
+      "The score is sensitive to the epsilon value; if d_min becomes very small, the score is dominated by 1/d_min^2, potentially causing numerical instability."
+    ],
+    "time_complexity": "O(I * n^2 + K * m * n) where I = 750 total refinement iterations, n = 16, K = 15 (number of farthest-point selections), m = 1204 candidates. The dominant term is the refinement phase: O(750 * 256) ≈ 192,000 distance computations, plus initial seeding O(15 * 1204 * 16) ≈ 288,000 operations.",
+    "space_complexity": "O(m * n + n^2) for storing candidates (1204×2), points (16×2), and temporary distance matrices during initialization and pdist output. Dominated by O(m * n) ≈ 19,264 floats.",
+    "hyperparameters": [
+      {
+        "name": "seed",
+        "value": "105",
+        "type": "int",
+        "description": "Random seed for reproducibility of candidate generation and refinement perturbations.",
+        "typical_range": "Any integer; common choices are 0, 1, 42, 105.",
+        "impact": "Controls the random number generator; different seeds produce different initial candidate sets and refinement trials, potentially leading to different final point configurations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_candidates",
+        "value": "1200",
+        "type": "int",
+        "description": "Number of random candidate points generated for the farthest-point initialization step.",
+        "typical_range": "100 to 5000, depending on desired coverage and computational cost.",
+        "impact": "Higher values increase the density of candidate points, improving the quality of the initial farthest-point placement but increasing memory and computation time.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "n",
+        "value": "16",
+        "type": "int",
+        "description": "Number of points to place in the unit square (problem size). Hardcoded in the algorithm.",
+        "typical_range": "Any positive integer; problem-specific.",
+        "impact": "Determines the complexity of the optimization and the dimensionality of the search space. Changing n requires modifying the loop bounds and the random integer range in the code.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scales",
+        "value": "0.05,0.02,0.008",
+        "type": "str",
+        "description": "List of standard deviations for Gaussian perturbation during coordinate refinement, applied in sequence.",
+        "typical_range": "Positive floats, often decreasing values to allow coarse-to-fine tuning; e.g., 0.1 to 0.001.",
+        "impact": "Larger scales explore the search space more broadly but may overshoot; smaller scales refine precisely. The sequence enables multi-scale optimization.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "iterations_per_scale",
+        "value": "250",
+        "type": "int",
+        "description": "Number of random trial perturbations performed for each scale in the refinement phase.",
+        "typical_range": "50 to 1000, depending on desired refinement quality and time budget.",
+        "impact": "More iterations increase the chance of finding improvements but raise computational cost. Insufficient iterations may leave the solution under-refined.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "epsilon",
+        "value": "1e-8",
+        "type": "float",
+        "description": "Small constant added to the minimum pairwise distance to avoid division by zero in the score function.",
+        "typical_range": "1e-12 to 1e-6, based on numerical precision requirements.",
+        "impact": "Prevents numerical instability when points coincide. Too large a value could bias the score; too small may cause overflow or division by zero in extreme cases.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low - The algorithm is implemented in a few lines using NumPy and SciPy, with no complex data structures or control flow.",
+    "combination_potential": "The implementation is standalone and does not expose hooks for hybridization. It could be combined with other optimizers (e.g., as an initializer or local search step) but no such combination is implemented.",
+    "exploration_exploitation_balance": "The initialization performs global exploration by spreading points via farthest-point sampling. Refinement starts with a large scale (0.05) for broad exploration, then reduces to 0.02 and 0.008 for finer exploitation. The acceptance of only improving moves biases the search toward exploitation after each trial.",
+    "parameter_sensitivity": "The algorithm's performance depends on the sequence of scales (0.05, 0.02, 0.008) and the number of iterations per scale (250). Larger scales increase exploration but may miss fine local improvements; smaller scales refine but risk premature convergence. The random seed (105) affects the exact candidate set and perturbation sequence, but the overall behavior is expected to be similar for other seeds.",
+    "convergence_behavior": "The score is monotonically non-increasing because only improving trials are accepted. No convergence criterion is implemented; the algorithm stops after a fixed number of iterations (750 total). It does not guarantee reaching a local optimum, but the monotonicity ensures the best found solution is retained.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D. The algorithm's complexity scales quadratically with n, making it suitable for small to moderate n (e.g., n ≤ 100) but not for large n without modification."
+  },
+  "initial_06_sobol_powell": {
+    "algorithm_name": "initial_06_sobol_powell",
+    "algorithm_type": "Hybrid: quasi-random multi-start global search with derivative-free local refinement (Powell)",
+    "core_idea": "Generate 32 Sobol quasi-random starting points in 32-dimensional space (16 points in 2D flattened). Evaluate the score (d_max/d_min)^2, select the 4 best starts, and refine each with Powell minimization under box constraints, returning the best result.",
+    "characteristics": [
+      "Uses scrambled Sobol sequence for initial points with fixed seed 106.",
+      "Objective is the squared ratio of maximum to minimum pairwise distance, with epsilon floor on d_min.",
+      "Powell method with bounds and limited iterations/function evaluations.",
+      "Selects top 4 starts based on initial score for refinement.",
+      "Final solution is clipped to [0,1]."
+    ],
+    "advantages": [
+      "Reproducible due to fixed seed.",
+      "Quasi-random sampling provides better coverage than random uniform.",
+      "Derivative-free Powell handles non-smooth objective (max/min).",
+      "Bounded optimization respects the [0,1] domain."
+    ],
+    "disadvantages": [
+      "Only refines a small subset (4) of starts, potentially missing better regions.",
+      "Powell may converge to local minima; no global convergence guarantee.",
+      "Objective is non-smooth and can be highly sensitive to small d_min; epsilon may distort score when points are close.",
+      "The final clip may slightly adjust points if Powell returns out-of-bounds (though bounds should prevent it)."
+    ],
+    "time_complexity": "O((starts + top_k * maxfev) * n^2) evaluations, with starts=32, top_k=4, maxfev=3000, and n=16, giving about 12,032 function evaluations, each O(n^2) for pairwise distances.",
+    "space_complexity": "O(starts * 2n + n) for storing starts and current solution; for fixed starts=32, this is O(n).",
+    "hyperparameters": [
+      {
+        "name": "seed",
+        "value": "106",
+        "type": "int",
+        "description": "Seed for the Sobol quasi-random sequence generator to control reproducibility of initial points.",
+        "typical_range": "any non-negative integer (e.g., 0 to 2^32-1)",
+        "impact": "Determines the specific set of initial quasi-random points; changing it alters the search landscape coverage and can lead to different final optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scramble",
+        "value": "True",
+        "type": "bool",
+        "description": "Whether to apply scrambling to the Sobol sequence, which improves uniformity and avoids structured patterns.",
+        "typical_range": "True or False",
+        "impact": "Scrambling typically enhances the distribution of starting points, potentially improving exploration but may change the exact sequence; affects initial point diversity and optimization robustness.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "m",
+        "value": "5",
+        "type": "int",
+        "description": "Exponent for the number of Sobol starting points; the total number of starts is 2^m.",
+        "typical_range": "3 to 10",
+        "impact": "Controls the number of initial candidate points. Higher values increase coverage of the search space but raise computational cost for scoring and sorting starts.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "maxiter",
+        "value": "60",
+        "type": "int",
+        "description": "Maximum number of iterations for the Powell local optimization method.",
+        "typical_range": "10 to 200",
+        "impact": "Limits the depth of local search per refined start; more iterations allow convergence to a better local optimum but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "maxfev",
+        "value": "3000",
+        "type": "int",
+        "description": "Maximum number of function evaluations allowed for each Powell optimization run.",
+        "typical_range": "500 to 10000",
+        "impact": "Acts as a computational budget for local refinement; higher values permit more thorough search, potentially improving solution quality at higher cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "top_k",
+        "value": "4",
+        "type": "int",
+        "description": "Number of best initial starts (based on score) selected for Powell refinement.",
+        "typical_range": "1 to 10",
+        "impact": "Determines how many promising starting points are locally optimized. Increasing it improves the chance of finding the global optimum but multiplies the computational cost of refinement.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "epsilon",
+        "value": "1e-8",
+        "type": "float",
+        "description": "Small positive constant added to the minimum pairwise distance to avoid division by zero in the score calculation.",
+        "typical_range": "1e-12 to 1e-6",
+        "impact": "Prevents numerical instability when points nearly coincide; too large a value biases the score, while too small may cause overflow or division issues.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "Low - uses scipy.optimize.minimize with Powell and scipy.stats.qmc.Sobol, requiring minimal custom code.",
+    "combination_potential": "Can be combined with other global optimizers by replacing the Sobol initializer or the Powell local search; also could be used as an initializer for other methods.",
+    "exploration_exploitation_balance": "Exploration via 32 Sobol points; exploitation by refining the top 4 with Powell, balancing global coverage with local improvement.",
+    "parameter_sensitivity": "Sensitive to m (number of starts), top_k (refinement count), and Powell limits; seed affects reproducibility but not stochasticity since it's deterministic.",
+    "convergence_behavior": "Powell runs until maxiter or maxfev, converging to a local minimum of the score; no global convergence guarantee; the algorithm returns the best among refined starts.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D, with 32-dimensional optimization space; suitable for small to moderate n due to curse of dimensionality in Sobol and cost of pairwise distances."
+  },
+  "initial_07_latin_hypercube": {
+    "algorithm_name": "initial_07_latin_hypercube",
+    "algorithm_type": "Multistart stochastic local search with Latin hypercube initialization and Gaussian perturbation refinement",
+    "core_idea": "Generates 64 Latin hypercube designs in 32-dimensional space (interpreted as 16 points in 2D), selects the best according to the objective (d_max/d_min)^2, then repeatedly perturbs two randomly chosen points with decreasing Gaussian noise scales, accepting only improvements to refine the solution.",
+    "characteristics": [
+      "Uses Latin hypercube sampling for initial diverse starting points",
+      "Fixes random seed 107 for reproducibility of both initialization and perturbations",
+      "Perturbs exactly two points per trial with Gaussian noise",
+      "Applies clipping to keep points within [0,1]^2",
+      "Iterates over four decreasing perturbation scales (0.12, 0.06, 0.025, 0.01) with 350 trials each",
+      "Accepts only strictly improving moves (no hill-climbing escape)"
+    ],
+    "advantages": [
+      "Simple and easy to implement using standard numpy/scipy functions",
+      "Multistart via Latin hypercube provides broad initial coverage of the search space",
+      "Decreasing perturbation scales allow coarse-to-fine refinement",
+      "Reproducible due to fixed random seed"
+    ],
+    "disadvantages": [
+      "No mechanism to escape local optima since only improvements are accepted",
+      "Perturbation of only two points may limit the ability to explore coordinated changes",
+      "Fixed number of iterations regardless of convergence, potentially wasting computation or stopping too early",
+      "Initial Latin hypercube in 32 dimensions may not ensure uniform coverage of the 2D point configuration space"
+    ],
+    "time_complexity": "O((N_initial + S * I) * n^2) where N_initial=64 initial designs, S=4 scales, I=350 iterations per scale, and n=16 points; each score evaluation computes O(n^2) pairwise distances via pdist.",
+    "space_complexity": "O(N_initial * n * d) for storing initial designs (64 * 16 * 2 floats) plus O(n * d) for the best and trial arrays, so O(64 * 32) = O(2048) floats in this configuration.",
+    "hyperparameters": [
+      {
+        "name": "seed",
+        "value": "107",
+        "type": "int",
+        "description": "Seed for the random number generator used in initial Latin hypercube sampling and local perturbations, ensuring reproducibility.",
+        "typical_range": "0 to 2^32-1 (any integer)",
+        "impact": "Changes the initial design set and the sequence of random perturbations, leading to different optimization trajectories and potentially different final solutions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_initial_designs",
+        "value": "64",
+        "type": "int",
+        "description": "Number of Latin hypercube designs generated as starting points for the multistart optimization.",
+        "typical_range": "1 to 1000 (common: 50-200)",
+        "impact": "Larger values increase diversity of initial configurations, improving exploration but increasing computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "perturbation_scales",
+        "value": "[0.12, 0.06, 0.025, 0.01]",
+        "type": "str",
+        "description": "List of standard deviations for Gaussian perturbation applied to selected points during local refinement. Each scale is used for a fixed number of iterations in decreasing order.",
+        "typical_range": "Values typically between 0.001 and 0.2, often decreasing geometrically.",
+        "impact": "Controls the step size of local search: larger scales allow bigger jumps to escape local optima, while smaller scales fine-tune the solution. The schedule balances exploration and exploitation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "iterations_per_scale",
+        "value": "350",
+        "type": "int",
+        "description": "Number of perturbation attempts performed for each scale level in the refinement loop.",
+        "typical_range": "100 to 1000",
+        "impact": "Higher values increase the chance of finding a better configuration at each scale but raise runtime. Lower values may prematurely stop refinement.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_perturb_points",
+        "value": "2",
+        "type": "int",
+        "description": "Number of points randomly selected to be perturbed in each trial during local refinement.",
+        "typical_range": "1 to 16 (problem size n), common 1-3",
+        "impact": "Larger values modify more points simultaneously, potentially causing larger jumps and faster exploration but risking disruption of good configurations. Smaller values yield finer, more conservative changes.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low: the code consists of simple loops and calls to numpy/scipy functions (qmc, pdist, rng), with no complex data structures or custom algorithms.",
+    "combination_potential": "The implementation is self-contained and does not incorporate any surrogate models or external optimizers. It could be used as a warm-start for other local optimizers, but this is not implemented in the code.",
+    "exploration_exploitation_balance": "Exploration is achieved through Latin hypercube sampling for initial points and random perturbations; exploitation is done by accepting only improvements and using decreasing perturbation scales. There is no explicit adaptive balance mechanism—the schedule is fixed.",
+    "parameter_sensitivity": "The performance depends on the perturbation scales and the number of iterations per scale; smaller scales refine more finely but may get stuck earlier, while larger scales explore more but risk overshooting. The code does not adapt these parameters based on progress.",
+    "convergence_behavior": "The algorithm stops after a fixed number of evaluations (64 + 4*350 = 1464). It does not check for convergence; it only updates the best solution when a strictly better score is found, so it will eventually reach a local optimum (or plateau) within the given iterations, but no convergence guarantee is provided.",
+    "suitable_problem_scales": "Configured task scale: n=16 points in d=2 dimensions, with search space [0,1]^2."
+  },
+  "initial_08_repulsion": {
+    "algorithm_name": "initial_08_repulsion",
+    "algorithm_type": "Heuristic stochastic repulsion-based search",
+    "core_idea": "Initialize 16 points on a 4x4 grid with Gaussian jitter, then iteratively apply pairwise repulsion forces (proportional to delta / d^3) and Gaussian noise, clipping to [0,1]^2, while tracking the best score (d_max/d_min)^2 over 400 iterations.",
+    "characteristics": [
+      "Initializes points on a 4x4 grid with centers at (x+0.5)/4, (y+0.5)/4 and adds Gaussian noise with std 0.025.",
+      "Uses a fixed step size of 0.0008 for the repulsion force update.",
+      "Adds Gaussian noise with std 0.002 to each point at every iteration.",
+      "Evaluates the objective using scipy.spatial.distance.pdist and computes (d_max / max(d_min, 1e-8))^2.",
+      "Maintains the best solution (points and score) encountered over all iterations.",
+      "Clips updated point coordinates to the domain [0,1]^2 after each update."
+    ],
+    "advantages": [
+      "Simple to implement with basic numpy/scipy operations.",
+      "No gradient information is required; only pairwise distances are used.",
+      "The initial grid ensures a spread of points across the domain.",
+      "Random noise added each iteration may help escape local minima.",
+      "Keeps the best solution found, so the final output is at least as good as the initial grid."
+    ],
+    "disadvantages": [
+      "Fixed step size and noise std are not adaptive, potentially leading to slow convergence or oscillation.",
+      "No convergence criterion; runs a fixed 400 iterations regardless of progress.",
+      "The repulsion force update does not directly optimize the score; it is a heuristic that may not align with the objective.",
+      "Computational cost per iteration is O(n^2) due to pairwise distance calculations, which scales poorly for large n.",
+      "The algorithm is specifically configured for n=16 and has not been tested for other problem sizes."
+    ],
+    "time_complexity": "O(max_iterations * n^2) per run, where n=16 and max_iterations=400. Each iteration computes pairwise differences (n x n x 2) and the score via pdist (O(n^2)).",
+    "space_complexity": "O(n^2) due to storing the pairwise distance matrix and delta arrays (n x n x 2).",
+    "hyperparameters": [
+      {
+        "name": "random_seed",
+        "value": "108",
+        "type": "int",
+        "description": "Seed for the random number generator used to create initial jitter and per-iteration noise.",
+        "typical_range": "0 to 10000",
+        "impact": "Controls reproducibility; changing the seed alters the initial configuration and noise sequences, potentially leading to different final results.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "grid_size",
+        "value": "4",
+        "type": "int",
+        "description": "Number of points per dimension in the initial grid. The grid is generated as grid_size x grid_size, producing grid_size^2 points.",
+        "typical_range": "2 to 10 (typically sqrt(n) for n points)",
+        "impact": "Determines the initial spatial layout. A larger grid size gives a more regular starting configuration but must match the total number of points.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "initial_noise_std",
+        "value": "0.025",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the jittered grid to break symmetry.",
+        "typical_range": "0.01 to 0.1",
+        "impact": "Controls the magnitude of perturbation from the perfect grid. Too small may retain symmetry and slow optimization; too large may destroy the grid structure and lead to poor initial scores.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "step_size",
+        "value": "0.0008",
+        "type": "float",
+        "description": "Scaling factor applied to the repulsion force when updating point positions.",
+        "typical_range": "0.0001 to 0.01",
+        "impact": "Determines the convergence speed and stability. A larger step size accelerates movement but risks overshooting or oscillation; a smaller step size is more stable but may require more iterations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "force_exponent",
+        "value": "1.5",
+        "type": "float",
+        "description": "Exponent applied to the squared distance in the denominator of the repulsion force (force = delta / (d2^exponent)).",
+        "typical_range": "1.0 to 3.0",
+        "impact": "Controls how quickly repulsion decays with distance. Higher exponents make nearby points repel more strongly while distant points have less influence, affecting the balance between local and global spacing.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "iteration_noise_std",
+        "value": "0.002",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to point positions at each iteration to promote exploration.",
+        "typical_range": "0.001 to 0.01",
+        "impact": "Adds stochasticity to escape local minima. Higher noise increases exploration but may prevent fine convergence; lower noise leads to more deterministic refinement.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iterations",
+        "value": "400",
+        "type": "int",
+        "description": "Number of optimization steps to run.",
+        "typical_range": "100 to 1000",
+        "impact": "Determines runtime and the extent of optimization. More iterations allow better convergence but increase computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "min_dist_eps",
+        "value": "1e-8",
+        "type": "float",
+        "description": "Epsilon used to avoid division by zero when computing the minimum pairwise distance in the score function.",
+        "typical_range": "1e-8 to 1e-6",
+        "impact": "Affects score calculation when points are extremely close; prevents numerical issues but has negligible effect on normal configurations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "d2_eps",
+        "value": "1e-4",
+        "type": "float",
+        "description": "Epsilon used to avoid division by zero in the repulsion force denominator (maximum with squared distances).",
+        "typical_range": "1e-6 to 1e-3",
+        "impact": "Prevents infinite forces when points coincide. A larger value softens the repulsion at very small distances, potentially affecting behavior during close encounters.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low",
+    "combination_potential": "Not indicated in the implementation; the algorithm is standalone and does not integrate with other optimization methods.",
+    "exploration_exploitation_balance": "The repulsion force acts as a deterministic exploitation term that spreads points, while the added Gaussian noise provides exploration. The balance is controlled by the step_size (0.0008) and iteration_noise_std (0.002), but no adaptive mechanism is present.",
+    "parameter_sensitivity": "The behavior is likely sensitive to step_size and iteration_noise_std, but the code contains no sensitivity analysis or justification for these values.",
+    "convergence_behavior": "No convergence check is implemented; the algorithm runs for a fixed 400 iterations and returns the best solution found. There is no guarantee of convergence to an optimum.",
+    "suitable_problem_scales": "Configured task scale: n=16 points in 2D; the grid size and parameters are fixed for this specific case."
+  },
+  "initial_09_annealing": {
+    "algorithm_name": "initial_09_annealing",
+    "algorithm_type": "Metropolis annealing (simulated annealing variant) for continuous optimization",
+    "core_idea": "Initialize a 4x4 grid of points in [0,1]^2, then iteratively perturb one randomly chosen point by Gaussian noise with decaying step size, and accept or reject the move using the Metropolis criterion based on the objective (d_max/d_min)^2. The temperature decays exponentially from 0.4 to 0.001 over 3000 steps.",
+    "characteristics": [
+      "Uses a fixed random seed (109) for reproducibility",
+      "Boundary handling via clipping coordinates to [0,1]",
+      "Pairwise distances computed with scipy.spatial.distance.pdist",
+      "Objective uses max(d.min(), 1e-8) to avoid division by zero",
+      "Tracks the best solution found so far"
+    ],
+    "advantages": [
+      "Simple to implement and understand",
+      "Annealing allows escape from local minima via probabilistic acceptance of worse solutions",
+      "Fixed number of iterations ensures predictable runtime"
+    ],
+    "disadvantages": [
+      "No guarantee of finding the global optimum",
+      "Fixed random seed limits stochastic exploration diversity",
+      "3000 iterations may be insufficient for larger n or more complex landscapes"
+    ],
+    "time_complexity": "O(iterations * n^2) due to pdist computation per iteration; with n=16 and iterations=3000, this is O(3000 * 256) = O(768,000) distance computations",
+    "space_complexity": "O(n^2) for the condensed distance matrix from pdist, plus O(n) for point coordinates; with n=16 this is O(256)",
+    "hyperparameters": [
+      {
+        "name": "max_iterations",
+        "value": "3000",
+        "type": "int",
+        "description": "Number of annealing steps (iterations of the Metropolis loop).",
+        "typical_range": "100 to 10000",
+        "impact": "Higher values allow more thorough exploration and finer convergence, but increase computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "initial_temperature",
+        "value": "0.4",
+        "type": "float",
+        "description": "Starting temperature for the Metropolis acceptance criterion, controlling early exploration.",
+        "typical_range": "0.01 to 10",
+        "impact": "Higher values increase the probability of accepting worse solutions early, promoting global exploration; too high may slow convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "final_temperature",
+        "value": "0.001",
+        "type": "float",
+        "description": "Ending temperature after the annealing schedule, controlling final exploitation.",
+        "typical_range": "1e-5 to 0.1",
+        "impact": "Lower values reduce acceptance of worse solutions at the end, focusing on local refinement; too low may cause premature convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "step_size",
+        "value": "0.04",
+        "type": "float",
+        "description": "Base standard deviation of the Gaussian perturbation applied to a point's coordinates.",
+        "typical_range": "0.001 to 0.1",
+        "impact": "Larger steps allow broader exploration of the search space but may overshoot good solutions; smaller steps refine locally but risk getting stuck.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "step_size_exponent",
+        "value": "0.4",
+        "type": "float",
+        "description": "Exponent controlling how the step size decays with temperature (step_size * (T/initial_temp)^exponent).",
+        "typical_range": "0 to 1",
+        "impact": "Higher values cause the step size to shrink faster as temperature decreases, reducing exploration in later iterations; lower values keep step size larger longer.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low - uses only numpy and scipy, with a straightforward loop",
+    "combination_potential": "Can be used as a global optimizer and then refined by a local search method (e.g., gradient-based) using the best solution as a starting point; not explicitly implemented but structurally compatible.",
+    "exploration_exploitation_balance": "Exploration is high at early steps due to high temperature (0.4) and larger step size (0.04), gradually shifting to exploitation as temperature and step size decay to 0.001 and 0.04*(0.001/0.4)^0.4 ≈ 0.0025, respectively.",
+    "parameter_sensitivity": "Performance depends on initial/final temperatures, base step size, step size exponent, and number of iterations; these control the annealing schedule and perturbation magnitude.",
+    "convergence_behavior": "Runs a fixed 3000 steps with a deterministic temperature schedule; no convergence check, but the best solution is retained. The acceptance probability decreases over time, so the algorithm becomes more greedy.",
+    "suitable_problem_scales": "Configured task scale: n=16, d=2"
+  },
+  "initial_10_halton_relax_anneal": {
+    "algorithm_name": "initial_10_halton_relax_anneal",
+    "algorithm_type": "Hybrid: quasi-random initialization + deterministic repulsion + simulated annealing",
+    "core_idea": "The algorithm minimizes the squared ratio of maximum to minimum pairwise distance by first generating a Halton point set, then applying 60 iterations of a repulsion force (inverse cubic distance) to spread points, followed by 4000 steps of simulated annealing with a geometric temperature schedule to refine the configuration.",
+    "characteristics": [
+      "Uses Halton sequence with scrambling and seed 110 for initialization.",
+      "Applies 60 iterations of pairwise repulsion with step size 0.001 and distance floor 1e-3.",
+      "Performs 4000 simulated annealing steps with geometric temperature from 0.15 to 0.001.",
+      "Perturbs a randomly selected point with Gaussian noise (std=0.04) each annealing step.",
+      "Clips coordinates to [0,1] after every update.",
+      "Score function uses pdist and a minimum distance floor of 1e-9 to avoid division by zero."
+    ],
+    "advantages": [
+      "Halton initialization provides good coverage of the unit square, reducing the chance of poor local minima.",
+      "The repulsion phase quickly spreads points, improving the initial score before annealing.",
+      "Simulated annealing allows escape from local minima via probabilistic acceptance of worse solutions.",
+      "Deterministic seed (110) ensures reproducible results for the same parameters."
+    ],
+    "disadvantages": [
+      "The repulsion step size is constant and not adaptive, which may limit the quality of the relaxed configuration.",
+      "Annealing perturbs only one point per step, which may be inefficient for larger point sets.",
+      "The algorithm is hard-coded for n=16 and d=2; it is not general without modification.",
+      "No explicit convergence check; runs a fixed number of iterations regardless of progress."
+    ],
+    "time_complexity": "O(iterations * n^2) per phase; with n=16 it is constant, but asymptotically O(n^2) per iteration due to pairwise distance computations.",
+    "space_complexity": "O(n^2) for the pairwise distance matrices (delta and distance arrays) used in repulsion.",
+    "hyperparameters": [
+      {
+        "name": "seed",
+        "value": "110",
+        "type": "int",
+        "description": "Random seed for reproducibility of Halton sequence and random perturbations.",
+        "typical_range": "Any integer; common choices 0-1000.",
+        "impact": "Controls randomness; different seeds yield different initial configurations and annealing paths, affecting final solution quality and reproducibility.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "n_points",
+        "value": "16",
+        "type": "int",
+        "description": "Number of points to place in the unit square.",
+        "typical_range": "Positive integers; typically 2-1000.",
+        "impact": "Determines problem size; larger values increase complexity and require more iterations for convergence.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "dim",
+        "value": "2",
+        "type": "int",
+        "description": "Dimensionality of the space (fixed to 2 for unit square).",
+        "typical_range": "Positive integers; commonly 2 or 3.",
+        "impact": "Affects distance calculations and point distribution; higher dimensions increase difficulty.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "repulsion_iters",
+        "value": "60",
+        "type": "int",
+        "description": "Number of iterations for the initial repulsion-based relaxation phase.",
+        "typical_range": "10-500.",
+        "impact": "Determines how well the initial Halton points are spread before annealing; too few may leave poor initial configuration, too many may over-optimize and lose diversity.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "repulsion_step",
+        "value": "0.001",
+        "type": "float",
+        "description": "Step size for each repulsion update in the relaxation phase.",
+        "typical_range": "0.0001-0.01.",
+        "impact": "Controls the magnitude of point movement; larger steps converge faster but may overshoot, smaller steps are more stable but slower.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "min_distance",
+        "value": "0.001",
+        "type": "float",
+        "description": "Minimum distance threshold used to avoid division by zero in repulsion calculations.",
+        "typical_range": "1e-6 to 1e-2.",
+        "impact": "Prevents numerical instability; too large may distort repulsion forces, too small may cause extreme values.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "temperature_init",
+        "value": "0.15",
+        "type": "float",
+        "description": "Initial temperature for the simulated annealing schedule.",
+        "typical_range": "0.01-1.0.",
+        "impact": "Higher initial temperature allows more exploration; too high may accept bad moves too often, too low may get stuck in local optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "temperature_final",
+        "value": "0.001",
+        "type": "float",
+        "description": "Final temperature at the end of annealing.",
+        "typical_range": "1e-4 to 0.1.",
+        "impact": "Lower final temperature ensures convergence to a local minimum; too low may waste iterations, too high may not refine sufficiently.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "anneal_steps",
+        "value": "4000",
+        "type": "int",
+        "description": "Number of iterations in the simulated annealing phase.",
+        "typical_range": "1000-10000.",
+        "impact": "More steps allow better exploration but increase computational cost; too few may not converge.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "perturbation_std",
+        "value": "0.04",
+        "type": "float",
+        "description": "Standard deviation of the Gaussian perturbation applied to a randomly selected point in each annealing step.",
+        "typical_range": "0.01-0.1.",
+        "impact": "Controls the step size of random moves; larger values explore more but may overshoot, smaller values refine but may not escape local optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "score_min_distance",
+        "value": "1e-09",
+        "type": "float",
+        "description": "Minimum distance floor used in the score function to avoid division by zero when computing d_min.",
+        "typical_range": "1e-12 to 1e-6.",
+        "impact": "Prevents numerical issues; too high may bias score, too low may cause overflow in extreme cases.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "medium - uses numpy and scipy, but the logic is straightforward with loops over fixed iterations; no complex data structures or parallelization.",
+    "combination_potential": "The code combines Halton initialization, a deterministic repulsion phase, and simulated annealing; it could be extended with other local search or global optimization techniques, but the current implementation does not include such combinations.",
+    "exploration_exploitation_balance": "The repulsion phase is exploitative (spreads points to reduce the ratio), while the annealing phase balances exploration and exploitation via a temperature schedule that starts high (0.15) and decays geometrically to 0.001, allowing more random moves early and refinements later.",
+    "parameter_sensitivity": "The code uses fixed hyperparameters (seed, repulsion iterations, step size, temperature schedule, perturbation std); sensitivity cannot be determined without additional experiments, but the values are typical for this problem size.",
+    "convergence_behavior": "The algorithm runs a fixed number of iterations (60 repulsion, 4000 annealing) without early stopping or convergence monitoring; the final best solution is returned after the annealing loop.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D; the code uses fixed n and d, so it is not general without modification."
+  },
+  "initial_11_particle_swarm": {
+    "algorithm_name": "initial_11_particle_swarm",
+    "algorithm_type": "Particle swarm optimization (PSO) with bounded continuous coordinates",
+    "core_idea": "Each particle represents a set of 16 points in [0,1]^2. The objective is to minimize (d_max/d_min)^2. PSO updates velocities based on inertia, cognitive, and social components, then clips positions to [0,1]. The swarm tracks personal bests and global best.",
+    "characteristics": [
+      "Uses a swarm of 36 candidate solutions",
+      "Velocity update with inertia 0.65, cognitive and social coefficients 1.3",
+      "Positions clipped to [0,1] after each update",
+      "Score computed via pdist (pairwise distances) and uses epsilon to avoid division by zero",
+      "Random initialization with fixed seed 111"
+    ],
+    "advantages": [
+      "Simple to implement and parallelizable (vectorized operations over swarm)",
+      "No gradient required, works on non-smooth objective",
+      "Global search via swarm diversity"
+    ],
+    "disadvantages": [
+      "No explicit handling of duplicate points; may converge to suboptimal with duplicate points",
+      "Objective is sensitive to d_min; epsilon may bias if d_min is small",
+      "Fixed number of iterations (220) with no convergence criterion"
+    ],
+    "time_complexity": "O(iterations * swarm_size * n^2) because pdist computes O(n^2) distances per particle per iteration. Specifically, for each of 220 iterations, for each of 36 particles, pdist computes 16*15/2=120 distances, so O(220*36*120) = O(950k) distance computations, but asymptotically O(I*S*n^2).",
+    "space_complexity": "O(swarm_size * n * d) for positions, velocity, local bests, and local scores; also O(swarm_size) for scores. So O(S*n*d) with S=36, n=16, d=2.",
+    "hyperparameters": [
+      {
+        "name": "swarm_size",
+        "value": "36",
+        "type": "int",
+        "description": "Number of particles in the swarm, each representing a candidate set of 16 points.",
+        "typical_range": "10-100",
+        "impact": "Larger swarm increases diversity and exploration but raises computational cost per iteration.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "max_iterations",
+        "value": "220",
+        "type": "int",
+        "description": "Number of iterations the particle swarm optimization loop runs.",
+        "typical_range": "50-1000",
+        "impact": "More iterations allow better convergence but increase runtime; too many may cause overfitting to the objective.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "inertia_weight",
+        "value": "0.65",
+        "type": "float",
+        "description": "Multiplier for the previous velocity in the velocity update equation, controlling momentum.",
+        "typical_range": "0.4-0.9",
+        "impact": "Higher values preserve momentum and encourage global exploration; lower values favor local exploitation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "cognitive_parameter",
+        "value": "1.3",
+        "type": "float",
+        "description": "Acceleration coefficient scaling the influence of the particle's own best-known position (local best).",
+        "typical_range": "0.5-2.5",
+        "impact": "Larger values intensify attraction to the particle's personal best, promoting diversity; too large can cause erratic behavior.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "social_parameter",
+        "value": "1.3",
+        "type": "float",
+        "description": "Acceleration coefficient scaling the influence of the global best-known position (swarm best).",
+        "typical_range": "0.5-2.5",
+        "impact": "Larger values pull particles toward the global best, speeding convergence but risking premature stagnation.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "random_seed",
+        "value": "111",
+        "type": "int",
+        "description": "Seed for the random number generator used to initialize positions and generate random coefficients in velocity updates.",
+        "typical_range": "any integer",
+        "impact": "Determines reproducibility; different seeds may lead to different final solutions and optimization paths.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "epsilon",
+        "value": "1e-08",
+        "type": "float",
+        "description": "Small constant added in the score function to prevent division by zero when computing the minimum pairwise distance.",
+        "typical_range": "1e-10 to 1e-5",
+        "impact": "Affects numerical stability; too small may cause overflow in extreme cases, too large may bias the score calculation.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low - uses numpy vectorization and scipy pdist; straightforward PSO loop",
+    "combination_potential": "Could be combined with local search or gradient-based refinement, but not implemented in this code; no such combination is present.",
+    "exploration_exploitation_balance": "Inertia 0.65 provides some momentum; cognitive and social coefficients equal at 1.3 balance personal and global influence. Random coefficients in velocity update add stochastic exploration. Clipping to bounds may reduce exploration near boundaries.",
+    "parameter_sensitivity": "Coefficients and inertia affect convergence; fixed seed makes reproducible. No sensitivity analysis performed in code.",
+    "convergence_behavior": "Runs fixed 220 iterations; no convergence check. Best score is tracked; final best returned. No guarantee of convergence to global optimum.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D; swarm size 36 and 220 iterations. Suitable for small point sets; larger n would increase time complexity."
+  },
+  "initial_12_coordinate_search": {
+    "algorithm_name": "initial_12_coordinate_search",
+    "algorithm_type": "Deterministic coordinate pattern search (local search)",
+    "core_idea": "Starts from a 4x4 grid of points in [0,1]^2, then repeatedly attempts coordinate-wise moves (increase/decrease each coordinate by a step size) for each point, greedily accepting the first move that reduces the objective (d_max/d_min)^2, and repeats with decreasing step sizes.",
+    "characteristics": [
+      "Uses scipy.spatial.distance.pdist to compute all pairwise distances for each trial",
+      "Greedy acceptance: accepts the first improving move encountered in the sweep order",
+      "Fixed sequence of step sizes: [0.08, 0.04, 0.02, 0.01, 0.005]",
+      "Up to 4 full sweeps per step size, with early termination if no improvement is found in a sweep",
+      "Boundary handling via np.clip to keep coordinates in [0,1]",
+      "No random number generation; fully deterministic"
+    ],
+    "advantages": [
+      "Deterministic and reproducible given the same initial grid and step schedule",
+      "Simple to implement, requiring only basic numpy and scipy operations",
+      "No gradient information needed, suitable for non-smooth objectives"
+    ],
+    "disadvantages": [
+      "Local search only; no mechanism to escape local minima",
+      "Performance heavily depends on the initial 4x4 grid and the chosen step sequence",
+      "Computationally expensive for larger n because each trial recomputes all pairwise distances (O(n^2) per trial) and there are O(n) trials per sweep"
+    ],
+    "time_complexity": "For n points and d dimensions, each trial computes pdist which is O(n^2 * d). The number of trials per sweep is 2 * d * n (points × axes × signs). Up to passes_per_step (4) sweeps per step, and there are 5 steps. Total complexity is O(steps * passes * n * d * n^2) = O(5 * 4 * n^3 * d) = O(n^3) for fixed d=2.",
+    "space_complexity": "O(n * d) for storing the points array and a copy for each trial; for n=16, d=2 this is constant memory.",
+    "hyperparameters": [
+      {
+        "name": "step_sizes",
+        "value": "[0.08, 0.04, 0.02, 0.01, 0.005]",
+        "type": "str",
+        "description": "The sequence of step sizes used in the coordinate search. The algorithm iterates through these steps in order, performing up to passes_per_step full sweeps per step size.",
+        "typical_range": "Each step size is a float in (0, 1), typically decreasing.",
+        "impact": "Controls the trade-off between exploration (large steps) and refinement (small steps). A wider range or slower decay can improve solution quality at the cost of more iterations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "passes_per_step",
+        "value": "4",
+        "type": "int",
+        "description": "The maximum number of full sweeps (iterating over all points and both axes) performed for each step size. The sweep stops early if no improvement is found.",
+        "typical_range": "Usually 1 to 10.",
+        "impact": "Higher values allow more thorough local search at each step size, potentially improving the solution but increasing computational cost.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low - the entire algorithm is implemented in about 30 lines of code using standard numpy and scipy functions, with simple loops and conditionals.",
+    "combination_potential": "Can be used as a local refinement step after a global initialization method (e.g., random seeding, Latin hypercube, or other heuristic) to improve the objective locally.",
+    "exploration_exploitation_balance": "Exploitation-heavy: the search greedily accepts the first improvement and only explores local coordinate directions. No random or global exploration mechanisms are present.",
+    "parameter_sensitivity": "The step size sequence and the number of passes per step directly influence the search trajectory. Smaller initial steps may miss large improvements, while too many passes without improvement waste computation. The algorithm's performance is sensitive to these choices.",
+    "convergence_behavior": "For each step size, the algorithm stops when a full sweep yields no improvement, then moves to the next smaller step. It terminates after the last step size. No theoretical convergence guarantee is provided; it converges to a local optimum (or stationary point) in the sense that no coordinate move with the final step size improves the objective.",
+    "suitable_problem_scales": "Configured task scale: n=16, d=2. The algorithm scales poorly with n due to O(n^3) time complexity per step, making it impractical for large point sets."
+  },
+  "initial_13_multistart_basin": {
+    "algorithm_name": "initial_13_multistart_basin",
+    "algorithm_type": "Hybrid multi-start local search with quasi-random initialization and Gaussian perturbation (basin jumping) using Powell's method for local optimization.",
+    "core_idea": "Generate a set of starting points from a regular grid plus quasi-random offsets, select the best-scoring starts, then repeatedly apply Powell local search and add Gaussian noise to escape local minima, minimizing the ratio (d_max/d_min)^2.",
+    "characteristics": [
+      "Uses a 4x4 regular grid in [0,1]^2 as base for initial points.",
+      "Generates 16 Sobol sequence points to perturb grid points, creating diverse starts.",
+      "Selects the 4 best-scoring starts based on the objective function.",
+      "Performs 5 local search iterations per start, each with Powell optimization and then Gaussian noise perturbation (std=0.035) clipped to bounds.",
+      "Bounds are enforced via clipping and Powell's bound constraints.",
+      "Objective uses pairwise distances (pdist) and clamps d_min to 1e-9 to avoid division by zero.",
+      "Seeds are fixed (113) for reproducibility."
+    ],
+    "advantages": [
+      "Quasi-random initialization provides better coverage than random uniform sampling.",
+      "Multi-start with best start selection focuses compute on promising regions.",
+      "Basin jumping via Gaussian noise allows escape from local minima.",
+      "Reproducible due to fixed seeds."
+    ],
+    "disadvantages": [
+      "Fixed number of starts and restarts, not adaptive to problem difficulty.",
+      "No explicit duplicate point handling; clustering can lead to very small d_min, causing large scores even if clamped.",
+      "Powell's method may be inefficient for high-dimensional problems (here 32 variables).",
+      "Parameter choices (offset_scale, noise_scale, etc.) are heuristic and not tuned."
+    ],
+    "time_complexity": "O(num_starts * num_restarts * maxfev * n^2) = O(4 * 5 * 1200 * 16^2) ≈ O(6.1e6) distance evaluations, but more precisely O(maxfev * n^2 * num_starts * num_restarts).",
+    "space_complexity": "O(n^2) for storing pairwise distances (pdist output) and O(num_starts * n * d) for starts, but overall O(n^2) dominates for n=16.",
+    "hyperparameters": [
+      {
+        "name": "seed",
+        "value": "113",
+        "type": "int",
+        "description": "Random seed for reproducibility of the Sobol sequence and Gaussian noise generation.",
+        "typical_range": "Any integer (e.g., 0 to 2^32-1)",
+        "impact": "Determines the initial quasi-random start points and noise perturbations, affecting the search trajectory and final solution.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "grid_divisions",
+        "value": "4",
+        "type": "int",
+        "description": "Number of divisions per dimension for the initial grid; total grid points = grid_divisions^2.",
+        "typical_range": "2 to 10",
+        "impact": "Controls the number and spacing of initial grid points; larger values provide more diverse starts but increase computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "offset_scale",
+        "value": "0.08",
+        "type": "float",
+        "description": "Scaling factor for the random offset added to grid points to generate start points.",
+        "typical_range": "0.0 to 0.5",
+        "impact": "Controls the spread of initial starts; larger values increase diversity but may push points outside the domain (clipped).",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_starts",
+        "value": "4",
+        "type": "int",
+        "description": "Number of best-scoring start points selected for local search.",
+        "typical_range": "1 to 16",
+        "impact": "Trade-off between exploration and computation; more starts increase the chance of finding better minima but at higher cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_restarts",
+        "value": "5",
+        "type": "int",
+        "description": "Number of local search iterations (with noise perturbation) per start.",
+        "typical_range": "1 to 20",
+        "impact": "Determines how many basin jumps are attempted; more iterations can escape local minima but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "maxfev",
+        "value": "1200",
+        "type": "int",
+        "description": "Maximum number of function evaluations for each Powell local search.",
+        "typical_range": "500 to 5000",
+        "impact": "Controls the thoroughness of each local search; higher values allow better convergence but increase cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "xtol",
+        "value": "0.0001",
+        "type": "float",
+        "description": "Tolerance for convergence of the Powell method (step size).",
+        "typical_range": "1e-6 to 1e-2",
+        "impact": "Tighter tolerance gives more precise optima but may require more evaluations.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "noise_scale",
+        "value": "0.035",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the current solution for basin jumps.",
+        "typical_range": "0.01 to 0.1",
+        "impact": "Controls the magnitude of perturbation; larger values help escape local minima but may overshoot promising regions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "method",
+        "value": "Powell",
+        "type": "str",
+        "description": "Optimization method used for local search.",
+        "typical_range": "['Powell', 'Nelder-Mead', 'BFGS']",
+        "impact": "Different methods have different convergence properties; Powell is derivative-free and suitable for noisy functions.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "Medium - uses scipy.optimize.minimize with Powell, pdist, and Sobol sequence, but code is concise and well-structured.",
+    "combination_potential": "The method can be combined with other local optimizers or global search strategies, but the code only implements Powell as the local solver and Gaussian perturbation for jumps.",
+    "exploration_exploitation_balance": "Exploration via multi-start and perturbation; exploitation via Powell local search. The balance is controlled by num_starts, num_restarts, and noise_scale.",
+    "parameter_sensitivity": "Sensitive to noise_scale (affects jump size), offset_scale (affects start diversity), and number of starts/restarts (affects coverage). The code uses fixed values; no sensitivity analysis is performed.",
+    "convergence_behavior": "Convergence to a local minimum is determined by Powell's xtol and maxfev; global convergence is not guaranteed and depends on the coverage of starts and perturbation effectiveness. The algorithm stops after a fixed number of iterations.",
+    "suitable_problem_scales": "Configured for n=16 points in 2D (32 variables). The grid and parameters are tailored to this scale; scalability to larger n or higher dimensions is not addressed."
+  },
+  "initial_14_targeted_ils": {
+    "algorithm_name": "initial_14_targeted_ils",
+    "algorithm_type": "Stochastic iterated local search with targeted perturbation and annealed step sizes",
+    "core_idea": "Minimize (d_max/d_min)^2 by repeatedly perturbing a single point, with a 70% chance of selecting one of the two closest points, accepting improvements or occasionally worse solutions, and restarting from the best solution after each of four decreasing perturbation scales.",
+    "characteristics": [
+      "Initializes points on a 4x4 grid with coordinates (x+0.5)/4, (y+0.5)/4",
+      "Uses a fixed sequence of perturbation scales: 0.08, 0.04, 0.02, 0.01",
+      "Performs 1200 iterations per scale, with a restart to the best solution after each scale",
+      "Selects the point to perturb: with probability 0.7 from the closest pair (randomly one of the two), otherwise uniformly at random",
+      "Perturbation is Gaussian noise with standard deviation equal to the current scale, clipped to [0,1]",
+      "Accepts a trial if it improves the score or with a fixed probability of 0.005",
+      "Uses a fixed random seed 114 for reproducibility"
+    ],
+    "advantages": [
+      "Targeted perturbation directly addresses the bottleneck (closest pair), improving efficiency",
+      "Multi-scale annealing helps refine solutions progressively",
+      "Simple implementation with few hyperparameters",
+      "Deterministic given the seed, allowing reproducible experiments"
+    ],
+    "disadvantages": [
+      "Only configured for n=16, so not scalable to larger point sets",
+      "No guarantee of global optimality; relies on stochastic search",
+      "Fixed acceptance probability (0.005) does not adapt to search progress",
+      "No explicit termination criterion; runs a fixed number of iterations",
+      "No mechanism to handle duplicate points or escape local optima beyond the random acceptance"
+    ],
+    "time_complexity": "O(iterations * n^2) per run, where iterations = 4 * 1200 and n = 16; each iteration computes pairwise distances (pdist and squareform) and evaluates the score, both O(n^2)",
+    "space_complexity": "O(n^2) for the distance matrix and O(n) for points, with n = 16",
+    "hyperparameters": [
+      {
+        "name": "initial_grid_size",
+        "value": "4",
+        "type": "int",
+        "description": "Side length of the initial square grid used to generate starting points (total points = initial_grid_size^2).",
+        "typical_range": "2 to 10",
+        "impact": "Determines the initial distribution of points; larger values give a more uniform spread but may not match the optimal configuration.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scale_1",
+        "value": "0.08",
+        "type": "float",
+        "description": "Standard deviation of the Gaussian perturbation applied during the first stage of local search.",
+        "typical_range": "0.001 to 0.5",
+        "impact": "Controls the initial step size; larger values encourage broad exploration, smaller values refine local optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scale_2",
+        "value": "0.04",
+        "type": "float",
+        "description": "Standard deviation of the Gaussian perturbation applied during the second stage.",
+        "typical_range": "0.001 to 0.5",
+        "impact": "Reduces step size compared to scale_1, shifting focus to more precise adjustments.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scale_3",
+        "value": "0.02",
+        "type": "float",
+        "description": "Standard deviation of the Gaussian perturbation applied during the third stage.",
+        "typical_range": "0.001 to 0.5",
+        "impact": "Further refines the solution; smaller steps help exploit promising regions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "scale_4",
+        "value": "0.01",
+        "type": "float",
+        "description": "Standard deviation of the Gaussian perturbation applied during the final stage.",
+        "typical_range": "0.001 to 0.5",
+        "impact": "Fine-tunes the final configuration; very small steps allow precise local optimization.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "iterations_per_scale",
+        "value": "1200",
+        "type": "int",
+        "description": "Number of local search iterations performed for each scale value.",
+        "typical_range": "100 to 10000",
+        "impact": "More iterations increase the chance of finding better solutions but raise computational cost.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "closest_pair_selection_prob",
+        "value": "0.7",
+        "type": "float",
+        "description": "Probability of selecting one of the two points from the closest pair to perturb; otherwise a random point is chosen.",
+        "typical_range": "0.0 to 1.0",
+        "impact": "Higher values focus the search on the most critical pair, improving efficiency but may get trapped in local optima.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "random_acceptance_prob",
+        "value": "0.005",
+        "type": "float",
+        "description": "Probability of accepting a worse solution during the local search, introducing stochastic exploration.",
+        "typical_range": "0.0 to 0.1",
+        "impact": "Higher values increase exploration and help escape local optima; lower values make the search more greedy.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "random_seed",
+        "value": "114",
+        "type": "int",
+        "description": "Seed for the random number generator, ensuring reproducibility of the stochastic process.",
+        "typical_range": "Any integer",
+        "impact": "Different seeds lead to different search trajectories and final results; used for controlled experiments.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low — relies on numpy and scipy, uses straightforward loops and basic operations",
+    "combination_potential": "No explicit combination with other optimization methods is implemented; it is a standalone local search procedure",
+    "exploration_exploitation_balance": "Exploitation is driven by targeted selection of the closest pair and acceptance of improvements; exploration is provided by random point selection (30% chance), random acceptance of worse solutions (0.5% chance), and decreasing perturbation scales",
+    "parameter_sensitivity": "Performance likely depends on the scale sequence, number of iterations, selection probability (0.7), and acceptance probability (0.005), but the code does not provide any sensitivity analysis",
+    "convergence_behavior": "No convergence guarantee; the algorithm runs a fixed number of iterations and restarts after each scale, with no stopping criterion based on improvement",
+    "suitable_problem_scales": "Configured task scale: n=16, d=2"
+  },
+  "initial_15_smooth_refine": {
+    "algorithm_name": "initial_15_smooth_refine",
+    "algorithm_type": "Multi-start continuous optimization with smooth surrogate and local refinement",
+    "core_idea": "Start from a regular 4x4 grid, generate perturbed initial points (Gaussian noise, std=0.04), and for each restart minimize a smooth approximation of the objective (d_max/d_min)^2 using L-BFGS-B. The smooth objective uses log-sum-exp with temperature 60 to approximate the maximum and minimum pairwise distances. After each run, the exact objective is evaluated, and the best solution found across restarts is retained.",
+    "characteristics": [
+      "Uses a smooth surrogate that approximates the exact ratio via log-sum-exp with a fixed temperature (60) for both max and min distance operations.",
+      "Employs L-BFGS-B with box constraints [0,1] on each coordinate, ensuring all points remain inside the unit square.",
+      "Performs exactly 5 restarts, each starting from a random perturbation of a uniform 4x4 grid (perturbation scale 0.04).",
+      "Evaluates the exact objective after each optimization run and keeps the best result.",
+      "Uses scipy.spatial.distance.pdist to compute all pairwise distances in each objective evaluation."
+    ],
+    "advantages": [
+      "Smooth objective enables efficient gradient-based optimization (L-BFGS-B) without needing explicit derivatives.",
+      "Box constraints guarantee that all points remain in the valid domain [0,1]^2.",
+      "Multiple restarts increase the chance of escaping poor local minima compared to a single run.",
+      "The exact objective is checked after each run, preventing reliance on the approximate surrogate."
+    ],
+    "disadvantages": [
+      "The smooth approximation may deviate from the exact objective, especially near the max/min, so the final result is only as good as the exact evaluation.",
+      "The number of restarts (5) is fixed and may be insufficient for complex landscapes; no adaptive or systematic global search is performed.",
+      "The temperature (60) and perturbation scale (0.04) are fixed and not tuned per problem, potentially affecting performance on other instances.",
+      "The algorithm is tailored to n=16 points in 2D; it does not generalize without modifying the grid initialization and restart strategy."
+    ],
+    "time_complexity": "O(R * I * n^2) where R=5 (restarts), I=200 (max iterations per restart), and n=16 (points). Each iteration computes pairwise distances via pdist (O(n^2)) and evaluates the smooth objective. For the given n, this is effectively constant.",
+    "space_complexity": "O(n^2) for storing the condensed distance matrix from pdist (size n*(n-1)/2) and O(n) for the point coordinates. Overall O(n^2).",
+    "hyperparameters": [
+      {
+        "name": "random_seed",
+        "value": "115",
+        "type": "int",
+        "description": "Seed for the random number generator used to create perturbed starting points for restarts.",
+        "typical_range": "any integer",
+        "impact": "Controls reproducibility; different seeds may lead to different local optima and final results.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "num_restarts",
+        "value": "5",
+        "type": "int",
+        "description": "Number of random restarts performed to escape local minima in the optimization.",
+        "typical_range": "1-20",
+        "impact": "Higher values increase exploration and chances of finding a better solution but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "perturbation_scale",
+        "value": "0.04",
+        "type": "float",
+        "description": "Standard deviation of Gaussian noise added to the initial grid to generate each restart's starting point.",
+        "typical_range": "0.01-0.2",
+        "impact": "Controls the diversity of starting points; too small may not escape local minima, too large may start far from good regions.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "smooth_temperature",
+        "value": "60",
+        "type": "float",
+        "description": "Temperature parameter used in the log-sum-exp approximations of the maximum and minimum distances in the smooth objective.",
+        "typical_range": "10-200",
+        "impact": "Higher values make the smooth approximation sharper and closer to the exact min/max, but may cause numerical instability; lower values smooth more but deviate from the exact objective.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "optimizer_maxiter",
+        "value": "200",
+        "type": "int",
+        "description": "Maximum number of iterations allowed for the L-BFGS-B optimizer on each restart.",
+        "typical_range": "50-500",
+        "impact": "Limits the optimization effort per restart; more iterations may improve convergence but increase runtime.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "optimizer_method",
+        "value": "L-BFGS-B",
+        "type": "str",
+        "description": "Optimization algorithm used to minimize the smooth objective function.",
+        "typical_range": "L-BFGS-B, BFGS, TNC, SLSQP",
+        "impact": "Different optimizers have different convergence properties, support for bounds, and computational efficiency.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "epsilon_min",
+        "value": "1e-09",
+        "type": "float",
+        "description": "Floor value added to all pairwise distances in the smooth objective to prevent division by zero.",
+        "typical_range": "1e-12 to 1e-6",
+        "impact": "Stabilizes the objective; too large values may bias the distance ratio.",
+        "source": "llm_extraction"
+      },
+      {
+        "name": "epsilon_denom",
+        "value": "1e-06",
+        "type": "float",
+        "description": "Floor value for the denominator (approximate minimum distance) in the smooth objective to avoid overflow.",
+        "typical_range": "1e-12 to 1e-4",
+        "impact": "Prevents division by extremely small numbers; too large values may dominate the objective and distort the ratio.",
+        "source": "llm_extraction"
+      }
+    ],
+    "implementation_complexity": "low-medium: The implementation relies on standard libraries (scipy.optimize.minimize, scipy.spatial.distance.pdist) and requires only a few lines of code. The main complexity lies in designing the smooth surrogate and tuning hyperparameters.",
+    "combination_potential": "The implementation is self-contained but could be combined with a global search algorithm (e.g., genetic algorithm or simulated annealing) to provide better initial points, or used as a local refinement step after a coarse global search. The code does not explicitly incorporate any such combination.",
+    "exploration_exploitation_balance": "Exploration is achieved through random perturbations of the grid (5 restarts with Gaussian noise), while exploitation is performed by L-BFGS-B local optimization from each start. The balance is controlled by the number of restarts and the perturbation scale, but these are fixed and not adaptive.",
+    "parameter_sensitivity": "The algorithm is sensitive to the smooth temperature (60), perturbation scale (0.04), number of restarts (5), and optimizer max iterations (200). The temperature affects the fidelity of the smooth approximation; too low may cause numerical instability, too high may smooth out details. The perturbation scale influences the diversity of starting points. These parameters are not tuned automatically and may need adjustment for different problem sizes or domains.",
+    "convergence_behavior": "For each restart, L-BFGS-B converges to a local minimum of the smooth objective (subject to maxiter). The overall procedure does not guarantee convergence to the global optimum, but the best exact objective value across restarts is returned. The algorithm's success depends on the starting points and the smooth landscape; no convergence proof is provided.",
+    "suitable_problem_scales": "Configured task scale: n=16, d=2. The grid initialization and perturbation are designed for exactly 16 points in 2D. Scaling to other n or dimensions would require modifying the grid creation and bounds."
+  }
+}

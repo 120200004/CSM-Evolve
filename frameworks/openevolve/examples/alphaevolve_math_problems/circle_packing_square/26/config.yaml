@@ -1,0 +1,20 @@
+max_iterations: 30
+checkpoint_interval: 1
+parallel_evaluations: 1
+llm:
+  api_base: "https://ai.ctaigw.cn/v1"
+  models:
+    - name: "deepseek-v4-flash"
+      weight: 1.0
+  temperature: 0.7
+  max_tokens: 4000
+database:
+  population_size: 40
+  num_islands: 5
+  feature_dimensions: ["score", "complexity"]
+evaluator:
+  timeout: 600
+  max_retries: 1
+prompt:
+  system_message: |
+    Evolve the supplied circle_packing26() Python program. Return exactly 26 (x, y, radius) rows in a NumPy array of shape (26, 3). Maximize the sum of radii inside the unit square [0, 1]^2. All radii must be finite and nonnegative. Every circle must fit in the square and every pair must be nonoverlapping within evaluator tolerance 1e-6. The evaluator reports benchmark_ratio = sum_radii / 2.6358627564136983. Preserve the callable name and return contract. Keep each execution within 600 seconds.

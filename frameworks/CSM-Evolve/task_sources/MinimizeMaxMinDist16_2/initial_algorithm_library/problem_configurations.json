@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "problem": "minimize_max_min_distance_ratio",
+  "instance": {
+    "id": "n16_d2",
+    "num_points": 16,
+    "dimension": 2,
+    "bounds": [
+      0.0,
+      1.0
+    ],
+    "objective": "(d_max/d_min)^2",
+    "direction": "minimize"
+  },
+  "evaluator_return": "numpy array with shape (16, 2)",
+  "source_count": 15
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "problem": "FirstAutocorrIneq",
+  "instance": {
+    "id": "main",
+    "sequence_length": 100,
+    "value_bounds": [
+      0.0,
+      1000.0
+    ]
+  },
+  "objective": "C1 = 2*n*max(convolution(sequence, sequence))/(sum(sequence)^2)",
+  "direction": "minimize",
+  "evaluator_return": "list of finite numeric values",
+  "entry_point": "search_for_best_sequence",
+  "source_count": 15
+}

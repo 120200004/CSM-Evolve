@@ -1,0 +1,26 @@
+defaults:
+  - _self_
+  - problem: tsp_aco
+  - llm_client: bailian
+  # [Optional] set different clients for operators
+  - llm_client@llm_long_ref: null
+  - llm_client@llm_short_ref: null
+  - llm_client@llm_crossover: null
+  - llm_client@llm_mutation: null
+  - override hydra/output: local
+  - override hydra/job_logging: colorlog
+  - override hydra/hydra_logging: colorlog
+
+hydra:
+  output_subdir: null
+  job:
+    name: ${problem.problem_name}-${problem.problem_type}
+    chdir: True
+
+# Main GA loop parameters
+search_generations: 30
+pop_size: 5 # population size for GA
+init_pop_size: 15 # initial population size for GA
+mutation_rate: 0.5 # mutation rate for GA
+timeout: 1900 # three independent evaluations may each use 600 seconds
+diversify_init_pop: True # whether to diversify the initial population

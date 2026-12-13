@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "problem": "circle_packing_square_32",
+  "num_circles": 32,
+  "container": "unit_square",
+  "objective": "sum_radii",
+  "direction": "maximize",
+  "return_contract": "run_packing returns centers (32,2), radii (32,), and sum_radii"
+}

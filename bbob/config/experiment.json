@@ -1,0 +1,47 @@
+{
+  "functions": [
+    7,
+    12,
+    15,
+    21
+  ],
+  "dimension": 10,
+  "screening_instances": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "screening_seeds": [
+    4201
+  ],
+  "screening_fes_per_dimension": 1000,
+  "generations": 30,
+  "search_repeats": 10,
+  "library_capacity": 30,
+  "timeout_seconds": 600,
+  "code_repairs": 1,
+  "llm": {
+    "endpoint": "https://ai.ctaigw.cn/v1/chat/completions",
+    "model": "deepseek-v4-flash",
+    "api_key_env": "ALPHAEVOLVE_API_KEY",
+    "top_p": 0.75,
+    "max_tokens": 16384,
+    "timeout_seconds": 600,
+    "thinking": {
+      "type": "disabled"
+    },
+    "temperature": 0.2
+  }
+}

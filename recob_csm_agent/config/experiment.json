@@ -1,0 +1,42 @@
+{
+  "benchmark": {
+    "repository": "XieZikai/RECOB",
+    "revision": "4249ad9387341b10dda12340b6031be8c364ecda",
+    "oracle_package": "autogluon.tabular",
+    "oracle_version": "1.5.0",
+    "allow_python_version_mismatch": true
+  },
+  "llm": {
+    "endpoint": "https://ai.ctaigw.cn/v1/chat/completions",
+    "model": "deepseek-v4-flash",
+    "api_key_env": "ALPHAEVOLVE_API_KEY",
+    "timeout_seconds": 600
+  },
+  "suite_tasks": {
+    "single_objective": [
+      "agnp_reaction_rate",
+      "opv_degradation",
+      "mobile_hydrogen",
+      "n_benzylation_impurity",
+      "p3ht_cnt_conductivity"
+    ]
+  },
+  "protocol": {
+    "initial_points": 10,
+    "sequential_evaluations": 100,
+    "formal_trials": 20,
+    "screening_trials": 3,
+    "screening_designs": "independent feasible task designs, fixed across all CSM candidates",
+    "per_run_timeout_seconds": 600
+  },
+  "csm": {
+    "generations": 30,
+    "library_capacity": 30,
+    "code_retries": 1
+  },
+  "pilot": {
+    "generations": 1,
+    "screening_trials": 1,
+    "sequential_evaluations": 3
+  }
+}

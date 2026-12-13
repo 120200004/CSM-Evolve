@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "problem": "regular_hexagon_packing",
+  "instances": [
+    {"id": "n11", "num_units": 11, "objective": "outer_side", "direction": "minimize", "target_value": 3.93009},
+    {"id": "n12", "num_units": 12, "objective": "outer_side", "direction": "minimize", "target_value": 3.94191}
+  ],
+  "evaluator_return": ["centers", "side_lengths", "outer_side", "angles"],
+  "configuration": "CSM_EVOLVE_HEXAGON_N"
+}

@@ -1,0 +1,977 @@
+{
+  "de_rand_1_bin": {
+    "algorithm_type": "Differential Evolution (DE/rand/1/bin)",
+    "core_idea": "Evolves a population of candidate solutions by creating mutants via scaled differences of randomly chosen individuals and performing binomial crossover, followed by greedy selection.",
+    "characteristics": [
+      "Population-based stochastic search with fixed population size of min(100, remaining evaluations).",
+      "Mutation strategy: DE/rand/1 with fixed scaling factor F=0.5.",
+      "Crossover: binomial with fixed crossover rate CR=0.9 and guaranteed change in at least one dimension.",
+      "Selection: one-to-one greedy replacement where offspring replaces parent only if it has strictly better fitness.",
+      "Boundary handling: simple clipping of mutant vectors to the feasible range [lo, hi].",
+      "No explicit archive, adaptation, or restart mechanisms."
+    ],
+    "advantages": [
+      "Simple implementation with few control parameters.",
+      "Rotationally invariant mutation due to difference vector recombination.",
+      "Greedy selection ensures monotonic fitness improvement in the population.",
+      "Guaranteed dimension change in crossover prevents stagnation from identical offspring."
+    ],
+    "disadvantages": [
+      "Fixed F and CR may be suboptimal for different problem landscapes or search phases.",
+      "No diversity maintenance beyond random parent selection; risk of premature convergence.",
+      "Simple clipping boundary handling may cause loss of diversity near bounds.",
+      "Population size capped at 100 may limit exploration in high-dimensional or multimodal problems."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search methods to refine solutions.",
+      "Adaptive parameter control (e.g., jDE, SaDE) can replace fixed F and CR.",
+      "Can incorporate constraint handling techniques for constrained optimization.",
+      "Can be combined with surrogate models to reduce function evaluations."
+    ],
+    "convergence_behavior": "Converges through iterative improvement of the population via differential mutation and greedy selection, with convergence speed influenced by fixed F and CR values.",
+    "exploration_exploitation_balance": "Exploration is driven by random parent selection and difference vector mutation; exploitation is promoted by greedy selection and high crossover rate, with fixed parameters offering no adaptive balance.",
+    "implementation_complexity": "Low; requires only basic array operations and random number generation.",
+    "parameter_sensitivity": "Performance is sensitive to F and CR, which are fixed at 0.5 and 0.9 respectively; no self-adaptation is present.",
+    "space_complexity": "O(population_size * dimension) for storing population and fitness values.",
+    "time_complexity": "O(population_size * dimension) per generation, dominated by mutation, crossover, and evaluation.",
+    "suitable_problem_scales": "Suitable for low to moderate dimensions (e.g., up to 100) with moderate evaluation budgets, given fixed population size of 100.",
+    "task_fit_for_problem": "The algorithm's rotationally invariant mutation and greedy selection are well-suited for the smooth, single-basin shifted and rotated Zakharov problem, though fixed parameters may not be optimal for the specific rotation and shift.",
+    "code_evidence": [
+      "population = rng.uniform(lo, hi, size=(size, d))",
+      "mutant = np.clip(population[a] + 0.5 * (population[b] - population[c]), lo, hi)",
+      "mask = rng.random(d) < 0.9; mask[rng.integers(d)] = True",
+      "trials.append(np.where(mask, mutant, population[i]))",
+      "if value < fitness[j]: population[j], fitness[j] = trials[j], value"
+    ],
+    "algorithm_name": "de_rand_1_bin",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 5.329752639227081E-09,
+      "worst_error": 9.441521342523629E-09,
+      "mean_error": 7.953877911859309E-09,
+      "std_error": 1.2613822833232883E-09,
+      "median_error": 8.425303121839534E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:28:36.141887+08:00"
+  },
+  "de_best_1_bin": {
+    "advantages": [
+      "Simple implementation: the entire search loop uses only basic vectorized NumPy operations.",
+      "Greedy replacement preserves the best-found solution and never degrades the stored population's best fitness.",
+      "Best-based mutation focuses search around the most promising region, which suits smooth unimodal basins.",
+      "Boundary clipping keeps all evaluated mutant vectors inside the prescribed box constraints.",
+      "Batch evaluation of trial vectors can leverage vectorized objective evaluators."
+    ],
+    "algorithm_type": "Differential Evolution, DE/best/1/bin with fixed F=0.65, CR=0.8, and greedy one-to-one replacement",
+    "characteristics": [
+      "Initializes a uniform random population of size max(4, min(28, problem.remaining)).",
+      "Uses the current best population member as the mutation base for every trial in a generation.",
+      "Uses one difference vector scaled by F=0.65.",
+      "Selects two distinct random parents excluding the target index for each trial.",
+      "Applies binomial crossover with CR=0.8 and forces at least one coordinate from the mutant.",
+      "Clips mutant coordinates to the search bounds after mutation.",
+      "Builds all trial vectors before evaluation, then updates population greedily per target.",
+      "Uses strict fitness improvement as the only replacement condition."
+    ],
+    "code_evidence": [
+      "size = max(4, min(28, problem.remaining)); population = rng.uniform(lo, hi, size=(size, d))",
+      "best = population[int(np.argmin(fitness))]",
+      "choices = np.delete(np.arange(size), i); a, b = rng.choice(choices, 2, replace=False)",
+      "mutant = np.clip(best + 0.65 * (population[a] - population[b]), lo, hi)",
+      "mask = rng.random(d) < 0.8; mask[rng.integers(d)] = True",
+      "trials.append(np.where(mask, mutant, population[i]))",
+      "trial_f = problem.evaluate(np.asarray(trials))",
+      "if value < fitness[j]: population[j], fitness[j] = trials[j], value"
+    ],
+    "combination_potential": [
+      "Can be combined with adaptive F/CR schemes or an external archive to improve diversity.",
+      "Could be used as an exploitative local-search component inside a larger ensemble or memetic method.",
+      "Can incorporate restart or opposition-based initialization to counter population collapse.",
+      "Its batch trial evaluation structure is compatible with surrogate models and vectorized evaluation pipelines."
+    ],
+    "convergence_behavior": "Strongly exploitative and likely to move quickly toward the current best region; the population can lose diversity over time, which is a common DE/best/1 tradeoff and may lead to stagnation on more complex landscapes.",
+    "core_idea": "Generate a trial for each population member by mutating the current best vector with a scaled difference between two random population members, then apply binomial crossover and greedy selection.",
+    "disadvantages": [
+      "Best-based mutation may reduce population diversity and prematurely converge on non-global regions in multimodal landscapes.",
+      "Fixed F=0.65 and CR=0.8 are not adapted to the objective's local structure.",
+      "Population size is capped at 28 and is not based on dimensionality, so coverage may be limited for larger dimensions.",
+      "Coordinate-wise binomial crossover is not rotationally invariant and may be less effective for strongly coupled coordinates.",
+      "No diversity maintenance, archive, restart, or constraint-handling beyond clipping."
+    ],
+    "exploration_exploitation_balance": "Exploration occurs mainly through uniform initialization and random difference vectors; exploitation dominates because the best vector is used as the base, the scale factor is fixed, and only improvements are accepted.",
+    "implementation_complexity": "Low; a concise NumPy loop with no adaptive rules or complex data structures.",
+    "parameter_sensitivity": "Sensitive to the fixed mutation scale F=0.65, crossover rate CR=0.8, and the population-size rule; these values are not adapted during the run.",
+    "space_complexity": "O(population_size * dimension) for the population and trial batch, with at most 28 population members; additional scalar/vector storage is O(dimension).",
+    "suitable_problem_scales": "Low-to-moderate dimensional continuous box-constrained problems, especially smooth or unimodal objectives where strong exploitation is helpful; high-dimensional rugged problems may be under-covered by the small population.",
+    "task_fit_for_problem": "For the supplied smooth single-basin rotated Zakharov context, the greedy best-based search matches the absence of multiple basins, but the coordinate-wise crossover and fixed small population may be challenged by rotation-induced coordinate coupling.",
+    "time_complexity": "Per generation O(m * d) for generating m <= min(size, problem.remaining) trial vectors plus the cost of evaluating those m candidates; selection/replacement is O(m).",
+    "algorithm_name": "de_best_1_bin",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 6.928928542038193E-09,
+      "worst_error": 9.734549166751094E-09,
+      "mean_error": 8.363559800272923E-09,
+      "std_error": 1.1599503622144726E-09,
+      "median_error": 8.670923534737085E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:29:52.957707+08:00"
+  },
+  "jade_lite": {
+    "algorithm_type": "Differential Evolution variant with adaptive parameter control",
+    "core_idea": "jade_lite evolves a population of candidate solutions using a mutation strategy that combines current-to-pbest/1 with an optional archive-like random parent selection, and adapts the scale factor F and crossover rate CR based on successful parameter values from previous generations.",
+    "characteristics": [
+      "Uses a population size that adapts to the remaining evaluation budget, bounded between 4 and 30.",
+      "Employs a current-to-pbest/1 mutation where the base vector is the current individual, the first difference is between the best individual and the current individual, and the second difference is between two randomly selected distinct individuals.",
+      "Generates the scale factor F for each individual from a Cauchy distribution with location mean_f and scale 0.1, clipped to [0.1, 1.0].",
+      "Generates the crossover rate CR for each individual from a normal distribution with mean mean_cr and standard deviation 0.1, clipped to [0.0, 1.0].",
+      "Applies binomial crossover with the guarantee that at least one dimension is mutated by forcing a random index to True.",
+      "Updates the population with a greedy selection: a trial vector replaces its parent only if it yields a strictly better fitness.",
+      "Adapts mean_f using a weighted average of the squared successful F values divided by the mean of successful F values, with a learning rate of 0.1.",
+      "Adapts mean_cr using the arithmetic mean of successful CR values, with a learning rate of 0.1.",
+      "Initializes mean_f and mean_cr to 0.5 and updates them only when at least one trial vector is successful.",
+      "Selects the pbest individual as the single best member of the current population for mutation guidance."
+    ],
+    "advantages": [
+      "Adaptive parameter control reduces the need for manual tuning of F and CR.",
+      "Current-to-pbest/1 mutation balances exploitation of the best solution with exploration through random differences.",
+      "Greedy selection ensures monotonic fitness improvement over generations.",
+      "Simple implementation with few hyperparameters and low computational overhead per generation.",
+      "Population size scaling with remaining budget allows flexible use of limited evaluations."
+    ],
+    "disadvantages": [
+      "Relies on a single best individual for mutation, which may cause premature convergence on multimodal problems.",
+      "No explicit diversity maintenance mechanism; population can collapse if the best individual dominates.",
+      "Adaptation of F and CR uses only successful trials, which may slow adaptation when success rates are low.",
+      "Population size is capped at 30, which may be insufficient for high-dimensional or highly rugged landscapes.",
+      "Lacks an external archive, unlike full JADE, reducing exploration pressure from inferior solutions."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search methods to refine solutions near the best individual.",
+      "Can incorporate an external archive of replaced parents to enhance diversity in the mutation step.",
+      "Can be combined with restart mechanisms to escape local optima when stagnation is detected.",
+      "Can be extended with multiple mutation strategies selected adaptively based on their recent success rates.",
+      "Can be integrated into ensemble frameworks that switch between different DE variants based on problem characteristics."
+    ],
+    "convergence_behavior": "Converges rapidly toward the best solution due to the current-to-pbest/1 mutation and greedy selection, but may stagnate if the population loses diversity; adaptation of F and CR can slow down as the population converges, potentially leading to premature convergence on multimodal problems.",
+    "exploration_exploitation_balance": "The algorithm favors exploitation by using the best individual in the mutation and greedy selection, while exploration is provided by random parent selection and the stochastic nature of F and CR; the balance shifts toward exploitation as the population converges and successful parameter values become more homogeneous.",
+    "implementation_complexity": "Low; the algorithm consists of a single loop with straightforward vectorized operations, no complex data structures, and only two adaptive parameters.",
+    "parameter_sensitivity": "Moderately sensitive to initial mean_f and mean_cr (both set to 0.5), but the adaptation mechanism reduces long-term sensitivity; population size bounds (4 to 30) and learning rate (0.1) are fixed and may not suit all problems.",
+    "space_complexity": "O(population_size * dimension) for storing the population and trial vectors, plus O(population_size) for fitness and parameter arrays; overall linear in population size and dimension.",
+    "time_complexity": "O(generations * population_size * dimension) for mutation and crossover, plus the cost of function evaluations; the per-generation overhead is dominated by the vectorized operations and fitness evaluations.",
+    "suitable_problem_scales": "Best suited for low to moderate dimensions (e.g., up to 30) due to the small population size and lack of advanced diversity mechanisms; can handle larger dimensions if the evaluation budget is sufficient, but performance may degrade.",
+    "task_fit_for_problem": "The algorithm is well-suited for the smooth, single-basin Zakharov problem because its exploitative mutation and greedy selection can quickly descend into the basin, and the adaptive parameters can tune the step sizes for the rotated, coupled coordinates; however, the lack of an archive and small population may limit exploration if the rotation creates deceptive local structures.",
+    "code_evidence": [
+      "population = rng.uniform(lo, hi, size=(size, d)) initializes the population uniformly within bounds.",
+      "f = float(np.clip(rng.standard_cauchy() * 0.1 + mean_f, 0.1, 1.0)) generates F from a Cauchy distribution.",
+      "cr = float(np.clip(rng.normal(mean_cr, 0.1), 0.0, 1.0)) generates CR from a normal distribution.",
+      "mutant = np.clip(population[i] + f * (pbest - population[i]) + f * (population[a] - population[b]), lo, hi) implements current-to-pbest/1 mutation.",
+      "mask[rng.integers(d)] = True ensures at least one dimension is mutated.",
+      "if value < fitness[j]: population[j], fitness[j] = trials[j], value performs greedy selection.",
+      "mean_f = 0.9 * mean_f + 0.1 * float(np.mean(np.square(successful_f))) / max(1e-12, float(np.mean(successful_f))) adapts mean_f using successful F values.",
+      "mean_cr = 0.9 * mean_cr + 0.1 * float(np.mean(successful_cr)) adapts mean_cr using successful CR values."
+    ],
+    "algorithm_name": "jade_lite",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 6.407844921341166E-09,
+      "worst_error": 9.937991762853926E-09,
+      "mean_error": 8.957840691437013E-09,
+      "std_error": 1.34783831179519E-09,
+      "median_error": 9.693025049273274E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:30:22.451566+08:00"
+  },
+  "pso_constriction": {
+    "algorithm_type": "Particle Swarm Optimization with constriction coefficient",
+    "core_idea": "A swarm of particles explores the search space by updating velocities based on personal and global best positions, using a constriction coefficient to control convergence dynamics without explicit velocity clamping.",
+    "characteristics": [
+      "Uses a constriction coefficient (chi=0.7298) derived from Clerc's analysis to ensure swarm convergence.",
+      "Velocity update includes cognitive and social components, each scaled by 2.05 and a uniform random factor, then multiplied by chi.",
+      "Personal best positions are updated only when a strictly better fitness is found.",
+      "Global best is selected as the personal best with the minimum fitness value at each iteration.",
+      "Particles are initialized uniformly within the full bounds, with velocities initialized to small random values proportional to the bound range.",
+      "Population size is dynamically set between 4 and 28 based on the remaining function evaluations, capped by the current budget.",
+      "Position updates are clipped to the search bounds after adding velocity.",
+      "Only a subset of particles (up to the remaining evaluation count) are updated per iteration to respect the evaluation budget."
+    ],
+    "advantages": [
+      "Constriction coefficient eliminates the need for velocity clamping, simplifying parameter tuning.",
+      "Dynamic population sizing adapts to the remaining evaluation budget, avoiding wasted evaluations.",
+      "Simple implementation with few hyperparameters, reducing the risk of misconfiguration.",
+      "Inherently balances exploration and exploitation through the constriction model, promoting convergence to a local optimum."
+    ],
+    "disadvantages": [
+      "Global best selection can lead to premature convergence on multimodal problems, as the swarm may collapse to a single point.",
+      "No mechanism to escape local optima once the swarm has converged, limiting performance on deceptive or highly multimodal landscapes.",
+      "Fixed cognitive and social acceleration coefficients (2.05) may not be optimal for all problem types.",
+      "Population size is bounded by a small maximum (28), which may be insufficient for high-dimensional or complex search spaces."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search methods (e.g., Nelder-Mead) to refine solutions after swarm convergence.",
+      "Adding a mutation operator to personal or global bests could improve diversity and escape local optima.",
+      "Incorporating multiple swarms or niching techniques would enhance multimodal optimization capability.",
+      "Adaptive parameter control (e.g., time-varying acceleration coefficients) could improve performance across different problem phases."
+    ],
+    "convergence_behavior": "The swarm converges to a single point as velocities decay due to the constriction coefficient, with convergence speed influenced by the random components and the distance to personal and global bests. On unimodal problems, it reliably approaches the global optimum; on multimodal problems, it may stagnate at a local optimum.",
+    "exploration_exploitation_balance": "Initially, large distances to personal and global bests promote exploration, but as the swarm contracts, exploitation dominates. The constriction coefficient ensures a gradual shift from exploration to exploitation without abrupt changes.",
+    "implementation_complexity": "Low. The algorithm consists of a single loop with straightforward vectorized operations, no complex data structures, and minimal parameter handling.",
+    "parameter_sensitivity": "Performance is sensitive to the constriction coefficient and acceleration constants; the chosen values (chi=0.7298, c1=c2=2.05) are theoretically grounded for convergence but may not be optimal for all problems. Population size is automatically adjusted, reducing sensitivity to that parameter.",
+    "space_complexity": "O(population_size * dimension) for storing positions, velocities, personal bests, and fitness values. With a maximum population of 28, memory usage is negligible for typical dimensions.",
+    "time_complexity": "O(population_size * dimension) per iteration, dominated by velocity and position updates. Function evaluations are the primary cost, with exactly one evaluation per updated particle per iteration.",
+    "suitable_problem_scales": "Best suited for low to moderate dimensions (e.g., up to 30) due to the small population size and lack of diversity maintenance. Can handle larger dimensions if the landscape is simple and unimodal.",
+    "task_fit_for_problem": "The algorithm is well-suited for the smooth, single-basin Zakharov problem because its constriction-based convergence can efficiently navigate the unimodal landscape. However, the rotated nature of the problem may slow convergence slightly as the swarm must align with the rotated axes, but the global structure remains exploitable.",
+    "code_evidence": [
+      "chi = 0.7298 sets the constriction coefficient.",
+      "v[:count] = chi * (v[:count] + 2.05 * rng.random((count, d)) * (pbest[:count] - x[:count]) + 2.05 * rng.random((count, d)) * (gbest - x[:count])) implements the constricted velocity update.",
+      "gbest = pbest[int(np.argmin(pfit))].copy() selects the global best as the minimum fitness personal best.",
+      "improved = new_fit < pfit[:count] and pbest[:count][improved] = x[:count][improved] update personal bests only on strict improvement.",
+      "size = max(4, min(28, problem.remaining)) dynamically sets population size based on remaining evaluations.",
+      "x[:count] = np.clip(x[:count] + v[:count], lo, hi) enforces bound constraints after position update."
+    ],
+    "algorithm_name": "pso_constriction",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 7.654136879864382E-09,
+      "worst_error": 2362.6566860030666,
+      "mean_error": 236.26566860829735,
+      "std_error": 747.1376456766878,
+      "median_error": 8.963667141870246E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:30:47.945116+08:00"
+  },
+  "real_coded_ga": {
+    "algorithm_type": "Evolutionary Algorithm",
+    "core_idea": "A real-coded genetic algorithm that evolves a population of candidate solutions using elitism, blend crossover, and Gaussian mutation, with a (μ+λ) survival selection strategy.",
+    "characteristics": [
+      "Population size is dynamically set between 4 and 32 based on remaining evaluations, using max(4, min(32, problem.remaining)).",
+      "Elitism preserves the top max(2, size//4) individuals as parents for the next generation.",
+      "Blend crossover (BLX-α) generates children as convex combinations of two parents using a uniform random weight α.",
+      "Gaussian mutation adds zero-mean noise scaled by 0.08 times the search range (hi - lo) to each child coordinate.",
+      "Mutation is applied to all children after crossover, with per-coordinate independent noise.",
+      "Survival selection is (μ+λ), merging parents and children and keeping the best 'size' individuals based on fitness.",
+      "The algorithm terminates when the evaluation budget (problem.remaining) is exhausted.",
+      "No explicit diversity maintenance or constraint handling beyond clipping to bounds is present."
+    ],
+    "advantages": [
+      "Simple implementation with few control parameters, reducing tuning effort.",
+      "Elitism ensures the best solutions are never lost, aiding convergence on unimodal landscapes.",
+      "Blend crossover can effectively combine parental information for continuous optimization.",
+      "Adaptive population sizing based on remaining evaluations can balance exploration early and exploitation late."
+    ],
+    "disadvantages": [
+      "Fixed mutation strength (0.08 * range) may be suboptimal for problems with varying sensitivity or rotated coordinates.",
+      "No mechanism to adapt mutation step size or crossover distribution during the search.",
+      "Small population sizes (4–32) limit diversity and may cause premature convergence on multimodal problems.",
+      "Gaussian mutation applied to all children can disrupt good solutions if the step size is too large relative to the basin of attraction.",
+      "Relies solely on fitness-based selection without niching or restart strategies, risking stagnation."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search (e.g., gradient descent or Nelder-Mead) to refine solutions on smooth problems.",
+      "Mutation strength could be made self-adaptive or replaced with CMA-ES-like step-size control for rotated problems.",
+      "Crossover operator could be extended to simulated binary crossover (SBX) for better variable linkage handling.",
+      "Population size adaptation could incorporate success-based rules rather than a fixed function of remaining evaluations.",
+      "Can serve as a baseline for ensemble methods that switch strategies based on problem features."
+    ],
+    "convergence_behavior": "Converges steadily toward the best-found solution due to elitism and (μ+λ) selection, but may slow down or stall if the fixed mutation cannot escape local optima or navigate rotated, coupled coordinates efficiently.",
+    "exploration_exploitation_balance": "Exploration is driven by Gaussian mutation with a fixed, relatively small step size (0.08 * range) and random parent selection from the elite set; exploitation is strong due to elitism and blend crossover focusing search near elite solutions. The balance is static and may favor exploitation as the population contracts.",
+    "implementation_complexity": "Low; the code consists of a single loop with standard array operations, no complex data structures or adaptive mechanisms.",
+    "parameter_sensitivity": "Performance is sensitive to the mutation scale factor (0.08) and the elite size fraction (1/4 of population); inappropriate values can lead to either random search or premature convergence.",
+    "space_complexity": "O(size * d) for storing the population and children, where size ≤ 32 and d is the problem dimension.",
+    "time_complexity": "Dominated by O(size * d) per generation for crossover and mutation, plus O(size log size) for sorting fitness; overall linear in dimension and population size per evaluation.",
+    "suitable_problem_scales": "Low-dimensional continuous optimization problems (d ≤ 30) with smooth, unimodal landscapes and moderate evaluation budgets.",
+    "task_fit_for_problem": "The algorithm's blend crossover and Gaussian mutation can handle the smooth, single-basin nature of the Zakharov function, but the fixed mutation strength and lack of rotation awareness may slow convergence on the rotated, coupled coordinates of CEC2022 F1.",
+    "code_evidence": [
+      "size = max(4, min(32, problem.remaining)) sets population size dynamically.",
+      "elite = pop[order[:max(2, size // 4)]] selects top individuals for reproduction.",
+      "alpha = rng.random((count, 1)); children = alpha * parents[:, 0] + (1.0 - alpha) * parents[:, 1] implements blend crossover.",
+      "children += rng.normal(0.0, 0.08, size=(count, d)) * (hi - lo) applies Gaussian mutation scaled by search range.",
+      "children = np.clip(children, lo, hi) enforces bound constraints.",
+      "combined = np.vstack((pop, children)); keep = np.argsort(combined_fit)[:size] performs (μ+λ) survival selection."
+    ],
+    "algorithm_name": "real_coded_ga",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 145.43136441136437,
+      "worst_error": 291.9714677753734,
+      "mean_error": 228.46926896080086,
+      "std_error": 43.49830830516108,
+      "median_error": 236.35826144280304,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:31:11.894288+08:00"
+  },
+  "evolution_strategy": {
+    "advantages": [
+      "Simple single-individual evolution strategy with minimal bookkeeping and low implementation overhead.",
+      "Uses strict elitist replacement, so the incumbent solution never worsens.",
+      "Adapts a scalar step size from whether recent iterations produced improvements, allowing growth after success and shrinkage otherwise.",
+      "Clipping offspring coordinates to the box constraints keeps all evaluated points feasible.",
+      "Low memory and computational overhead aside from objective-function evaluations."
+    ],
+    "algorithm_type": "Single-individual (1+lambda) evolution strategy with isotropic Gaussian mutation and success-based step-size control.",
+    "characteristics": [
+      "Initial incumbent is drawn uniformly at random within the box [lower, upper].",
+      "Initial mutation step size is set to 0.18 times the coordinate range.",
+      "Each iteration samples a batch of min(16, remaining_evaluations) offspring around the incumbent using independent Gaussian noise.",
+      "Offspring coordinates are clipped to the feasible box [lower, upper].",
+      "Selection is greedy: the single best offspring replaces the incumbent only if its objective value is strictly better.",
+      "Step size is adapted every five iterations: it grows by 1.15 if at least two acceptances occurred in those iterations, otherwise it shrinks by 0.82.",
+      "Step size has a lower bound of 1e-10 times the coordinate range but no explicit upper bound.",
+      "There is one incumbent, no recombination, no population archive, and no restart during the run."
+    ],
+    "code_evidence": [
+      "`x = rng.uniform(lo, hi)` and `value = problem.evaluate(x)` initialize a single random incumbent.",
+      "`sigma = 0.18 * (hi - lo)` sets the initial mutation strength from the box range.",
+      "`children = np.clip(x + rng.normal(size=(batch, problem.dimension)) * sigma, lo, hi)` generates isotropic Gaussian offspring and clips them to the bounds.",
+      "`scores = problem.evaluate(children)` and `index = int(np.argmin(scores))` evaluate all offspring and select the best one.",
+      "`if scores[index] < value: x, value = children[index].copy(), scores[index]; accepted += 1` enforces strict improvement before replacement.",
+      "`sigma *= 1.15 if accepted >= 2 else 0.82` updates the step size based on a threshold over the last five attempts.",
+      "`sigma = np.maximum(sigma, 1e-10 * (hi - lo))` prevents the step size from collapsing below a tiny fraction of the range.",
+      "`while problem.remaining > 0` and `batch = min(16, problem.remaining)` show a single run uses the full remaining evaluation budget."
+    ],
+    "combination_potential": [
+      "Could be combined with covariance-matrix adaptation or rotated mutation operators to handle rotation and ill-conditioning.",
+      "Could serve as a local refinement component after a global or population-based search.",
+      "Adding restart logic would help escape stagnation when no improvement occurs for many iterations.",
+      "Multiple parents or recombination could increase diversity and improve robustness to noise.",
+      "Could be embedded in a surrogate-assisted framework by providing evaluated candidates as training points."
+    ],
+    "convergence_behavior": "The incumbent improves monotonically, and the step size expands when acceptances are frequent and shrinks when they are sparse. On smooth unimodal landscapes it can move toward better nearby points, but with isotropic steps it may progress slowly along narrow or rotated valleys and can stagnate if every sampled child is worse.",
+    "core_idea": "A single-individual evolution strategy samples a small batch of isotropic Gaussian mutations around the current best point, greedily accepts the best improving child, and adapts the mutation strength from recent success counts.",
+    "disadvantages": [
+      "Single-incumbent strict improvement can stall on plateaus or local optima.",
+      "Isotropic single-sigma mutation cannot adapt to different sensitivities along different coordinates and is inefficient for rotated or ill-conditioned landscapes.",
+      "No restart or population diversity, so the budget may be spent on ever-shrinking local search after stagnation.",
+      "Fixed batch size, adaptation interval, and threshold rules are coarse and may be inappropriate for some landscapes.",
+      "Clipping to bounds can create repeated sampling at boundaries and reduce effective search movement."
+    ],
+    "exploration_exploitation_balance": "The initial sigma of 0.18 times the range gives moderately broad local exploration around the incumbent. Batch sampling probes several directions each iteration. Success-based adaptation increases sigma when improvements are common and decreases it when they are rare, but all sampling remains centered on one incumbent and is not globally explorative.",
+    "implementation_complexity": "Very low: one incumbent, Gaussian mutation, clipping, greedy selection, and a scalar step-size update.",
+    "parameter_sensitivity": "Behavior is strongly determined by fixed choices: initial sigma multiplier 0.18, offspring batch size 16, adaptation interval 5, acceptance threshold 2, and growth/shrink factors 1.15 and 0.82. These are not tuned per problem and may lead to premature shrinking or excessively large steps on different landscapes.",
+    "space_complexity": "O(dimension) persistent storage for the incumbent and step-size, plus O(min(16, remaining)*dimension) temporary storage for offspring each iteration.",
+    "suitable_problem_scales": "Most naturally suited to low-to-moderate dimensions and smooth or mildly conditioned landscapes; high-dimensional or strongly rotated/ill-conditioned problems may be inefficient with a single isotropic step size.",
+    "task_fit_for_problem": "The task context is a smooth single-basin rotated Zakharov problem, which is favorable for a greedy hill-climber because there is one basin and no local optima. However, the isotropic Gaussian mutation and scalar step-size control are a poor structural match for rotation-induced coordinate coupling, so the search may be slow and dependent on the fixed initial step size.",
+    "time_complexity": "Per iteration the algorithm samples and evaluates at most 16 candidates; candidate generation is O(16*dimension), and objective evaluation cost usually dominates if it is expensive. No matrix factorization or other heavy overhead is used.",
+    "algorithm_name": "evolution_strategy",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 6.457639756263234E-09,
+      "worst_error": 9.854318250290817E-09,
+      "mean_error": 8.259826245193835E-09,
+      "std_error": 1.1013596618447906E-09,
+      "median_error": 8.240135684900451E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:32:25.507706+08:00"
+  },
+  "simulated_annealing": {
+    "advantages": [
+      "Maintains feasibility by clipping every generated candidate to the box bounds.",
+      "Uses a simple, low-cost acceptance rule that permits occasional worsening moves.",
+      "Batch generation of up to eight proposals per iteration can exploit vectorized evaluation.",
+      "Requires little memory and no population, making it easy to implement."
+    ],
+    "algorithm_type": "Single-solution simulated annealing with Gaussian proposal perturbations and a linear temperature schedule.",
+    "characteristics": [
+      "Starts from a uniformly random point within the lower and upper bounds.",
+      "Generates candidate solutions by adding independent normally distributed noise scaled by a step size to all coordinates.",
+      "Clips all proposals to the feasible box.",
+      "Accepts all improving candidates and accepts worsening candidates with Metropolis probability exp((current_value - candidate_value) / temperature), with exponent clipped to [-700, 0].",
+      "Sets temperature as 100.0 * max(1e-4, remaining_evaluations / max_evaluations), so cooling is tied to remaining budget.",
+      "Reduces the step size multiplicatively every iteration by factor 0.9995.",
+      "Processes the current batch sequentially, updating the incumbent as soon as a proposal is accepted."
+    ],
+    "code_evidence": [
+      "x = rng.uniform(lo, hi)",
+      "step = 0.15 * (hi - lo)",
+      "proposals = np.clip(x + rng.normal(size=(count, problem.dimension)) * step, lo, hi)",
+      "temperature = initial_temperature * max(1e-4, problem.remaining / problem.max_evals)",
+      "if score < value or rng.random() < np.exp(np.clip((value - score) / max(temperature, 1e-12), -700, 0)):",
+      "step *= 0.9995"
+    ],
+    "combination_potential": [
+      "Could be used as a local refinement operator inside a population-based or multi-start strategy.",
+      "The temperature and step-size controls could be adapted or replaced by a more sophisticated covariance adaptation while keeping the acceptance rule.",
+      "Batch evaluation structure can be combined with surrogate models or archive-based methods.",
+      "The simple incumbent update makes it easy to embed as a subordinate local searcher in hybrid metaheuristics."
+    ],
+    "convergence_behavior": "Temperature falls linearly with the remaining evaluation budget and the step size decays slowly toward zero, so the search becomes more exploitative over time but has no explicit convergence criterion; it stops only when the evaluation budget is exhausted.",
+    "core_idea": "Iteratively perturb the incumbent solution with scaled Gaussian noise and accept moves using a temperature-dependent Metropolis rule, gradually reducing perturbation size and temperature as the budget decreases.",
+    "disadvantages": [
+      "Uses a fixed isotropic Gaussian proposal distribution and no covariance adaptation, so it may be inefficient on ill-conditioned or strongly coupled basins.",
+      "Single-solution design lacks diversity and may be insufficient for highly multimodal landscapes.",
+      "Temperature depends only on global remaining budget, not on search state or observed objective values.",
+      "Step size decay is a fixed multiplicative schedule and cannot react to stagnation or success rates.",
+      "Sequential processing of batch proposals generated from the previous incumbent may reuse stale candidate locations after an acceptance."
+    ],
+    "exploration_exploitation_balance": "Exploration is stronger at the start because both temperature and step size are largest, and it decreases gradually as the budget shrinks; however, this balance is hard-coded by the schedules rather than adjusted from feedback.",
+    "implementation_complexity": "Low: the algorithm consists of a few numpy vectorized operations and scalar acceptance checks.",
+    "parameter_sensitivity": "Sensitive to the initial temperature, initial step multiplier, cooling floor, and step decay factor; these are fixed constants and are not tuned online.",
+    "space_complexity": "O(dimension) for the incumbent plus O(8 * dimension) for the proposal batch in the worst case; no large archive or population is stored.",
+    "suitable_problem_scales": "Most natural for low-to-moderate-dimensional continuous box-constrained problems with modest evaluation budgets; not designed for high-dimensional or highly multimodal cases.",
+    "task_fit_for_problem": "The smooth single-basin structure is compatible with a stochastic improving local search, but the fixed isotropic perturbation and non-adaptive cooling/step schedules may converge slowly because the rotated problem couples coordinates and the proposal distribution cannot reshape itself to the basin.",
+    "time_complexity": "O(8 * dimension) arithmetic per iteration for candidate generation plus up to eight objective evaluations; over the full run it is O(max_evaluations * dimension) with a small constant.",
+    "algorithm_name": "simulated_annealing",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 8.20265290043335,
+      "worst_error": 38.11625757950361,
+      "mean_error": 20.935073701653682,
+      "std_error": 7.655204347813332,
+      "median_error": 21.228893643767094,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:33:36.857078+08:00"
+  },
+  "artificial_bee_colony": {
+    "advantages": [
+      "Low implementation complexity with no derivative or landscape model requirements.",
+      "Box constraints are respected through clipping and bounded uniform reinitialization.",
+      "Greedy replacement preserves the best observed candidates in the population.",
+      "Batch candidate evaluation may lower per-call overhead for objective evaluation.",
+      "Scout reinitialization provides a mechanism to escape stagnation."
+    ],
+    "algorithm_type": "Simplified Artificial Bee Colony variant with greedy one-coordinate mutation and random scout replacement.",
+    "characteristics": [
+      "Random uniform initialization across the entire box [lower, upper].",
+      "Population size is dynamic: max(4, min(24, problem.remaining)), so it shrinks near the evaluation budget.",
+      "Each cycle creates a candidate for a food source by modifying exactly one randomly chosen coordinate.",
+      "The modified coordinate uses a random other food source: x_i_j + U(-1,1) * (x_i_j - x_k_j).",
+      "Candidates are clipped to [lower, upper] and evaluated as a batch.",
+      "Selection is strictly greedy: candidates replace their parent only on a lower objective value.",
+      "A trial counter tracks consecutive failed updates per food source and resets after improvement.",
+      "When trials reach max(5, dimension), the first such source is reinitialized uniformly in the box.",
+      "There is no onlooker-bee selection, fitness-proportional choice, crossover, or global-best guidance in the implementation."
+    ],
+    "code_evidence": [
+      "`size = max(4, min(24, problem.remaining))` sets a budget-dependent population size.",
+      "`food = rng.uniform(lo, hi, size=(size, d))` initializes all food sources uniformly.",
+      "`k = int(rng.integers(size - 1)); if k >= i: k += 1` selects a random other food source.",
+      "`trial[j] += rng.uniform(-1.0, 1.0) * (food[i, j] - food[k, j])` performs a one-coordinate perturbation.",
+      "`candidates.append(np.clip(trial, lo, hi))` enforces box constraints.",
+      "`if score < fit[i]: food[i], fit[i], trials[i] = trial, score, 0 else: trials[i] += 1` implements greedy replacement and stagnation counting.",
+      "`abandoned = np.where(trials >= max(5, d))[0]` and `i = int(abandoned[0])` show abandonment with only the first source reset.",
+      "`values = problem.evaluate(np.asarray(candidates))` evaluates candidates in one batch."
+    ],
+    "combination_potential": [
+      "Can serve as a baseline population-based search that is easy to hybridize with more powerful variation operators.",
+      "The batch evaluation structure is compatible with model-assisted or surrogate-assisted optimization frameworks.",
+      "The scout phase could be replaced with a more informed restart using best-known positions or local perturbations.",
+      "Could be combined with rotation-aware or covariance-matrix operators to address rotated objectives.",
+      "Uniform initialization can contribute diversity when combined with exploitative local search or memetic components."
+    ],
+    "convergence_behavior": "Convergence is driven by repeated greedy one-coordinate improvements; on separable or weakly coupled smooth basins this can make steady progress, but on rotated basins it may exhibit zigzagging and slow convergence. As the population clusters, perturbation magnitudes shrink, while abandonment-triggered uniform restarts introduce random jumps.",
+    "core_idea": "Maintain a food-source population, generate a candidate for each source by moving one randomly selected coordinate toward or away from a random other source, accept only improvements, and reinitialize a source if it fails to improve for a threshold number of cycles.",
+    "disadvantages": [
+      "One-coordinate perturbations are axis-aligned and cannot directly capture rotated or strongly correlated coordinate directions.",
+      "All food sources receive equal perturbation effort because there is no fitness-based onlooker selection.",
+      "Only one abandoned source is replaced per iteration even if multiple sources exceed the trial limit.",
+      "Scout replacement is fully random and does not exploit the best solution found so far.",
+      "Strict greedy acceptance may reduce population diversity and slow escape from local basins."
+    ],
+    "exploration_exploitation_balance": "Exploration is mainly from uniform initialization and random scout replacements, while exploitation arises from greedy replacement and small one-coordinate perturbations. The balance is locally exploitative and axis-biased; broad exploration occurs only initially and after stagnation.",
+    "implementation_complexity": "Low: one loop, a few array operations, and fixed control choices; no complex probability or covariance computations.",
+    "parameter_sensitivity": "Explicit parameters are fixed in the code: population bound 4/24 and abandonment threshold max(5,d). Perturbation amplitude is fixed as U(-1,1), so effectiveness may depend on box scale and coordinate scaling.",
+    "space_complexity": "O(max_population_size * dimension) for the food-source matrix and candidate batch, plus O(max_population_size) for fitness and trial counters; max_population_size is at most 24 in this implementation.",
+    "suitable_problem_scales": "Best suited to low-to-moderate-dimensional continuous box-constrained problems, especially smooth separable or weakly coupled objectives; high-dimensional or strongly rotated non-separable problems may require modified operators.",
+    "task_fit_for_problem": "With dimension 10 and a smooth single-basin landscape, the greedy one-coordinate search can exploit the basin and is lightweight; however, because the task states the problem is rotated, the axis-aligned update is expected to be a weak-to-moderate structural match and may progress slowly due to coordinate coupling.",
+    "time_complexity": "Per cycle, candidate generation is O(size * dimension) and selection is O(size), with size at most 24; total cost is dominated by problem.evaluate calls and bounded by the available evaluation budget.",
+    "algorithm_name": "artificial_bee_colony",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 3201.5921532705293,
+      "worst_error": 7625.958841329822,
+      "mean_error": 5082.591227226454,
+      "std_error": 1450.861980551653,
+      "median_error": 5129.420520030759,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:35:01.248566+08:00"
+  },
+  "grey_wolf_optimizer": {
+    "algorithm_type": "Swarm intelligence / metaheuristic",
+    "core_idea": "Mimics grey wolf social hierarchy and hunting by updating positions relative to three best solutions (alpha, beta, delta) with linearly decreasing exploration amplitude.",
+    "characteristics": [
+      "Population-based with fixed size between 4 and 30, scaled by remaining evaluations.",
+      "Uses three best solutions as leaders to guide all wolves.",
+      "Position update is an average of three leader-guided displacements.",
+      "Linear decay of coefficient a from 2 to 0 over total iterations.",
+      "Greedy replacement: only improves if new solution is better.",
+      "No explicit boundary handling beyond clipping to feasible range.",
+      "Deterministic given seed due to fixed random generator initialization."
+    ],
+    "advantages": [
+      "Simple implementation with few control parameters.",
+      "Low memory footprint proportional to population size.",
+      "Inherent elitism via leader-guided updates.",
+      "Naturally balances exploration and exploitation through a decay."
+    ],
+    "disadvantages": [
+      "Linear a decay may cause premature convergence on multimodal problems.",
+      "Average of three leaders can slow convergence if leaders disagree.",
+      "Fixed population size may be suboptimal for varying budgets.",
+      "No diversity maintenance beyond random perturbations.",
+      "Greedy replacement can lead to stagnation."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search on leaders.",
+      "Adaptive a decay or chaotic sequences can improve exploration.",
+      "Population size adaptation could enhance performance.",
+      "Can serve as global phase in memetic algorithms."
+    ],
+    "convergence_behavior": "Converges toward weighted average of best solutions; exploration reduces linearly over time, leading to eventual collapse around leaders.",
+    "exploration_exploitation_balance": "Exploration is controlled by a decreasing linearly from 2 to 0; early high a promotes global search, later low a intensifies local search.",
+    "implementation_complexity": "Low; straightforward vectorized operations with minimal branching.",
+    "parameter_sensitivity": "Sensitive to population size and total iterations; a decay rate is fixed, no tuning parameters exposed.",
+    "space_complexity": "O(population_size * dimension) for storing wolves and fitness.",
+    "time_complexity": "O(population_size * dimension) per iteration, dominated by function evaluations.",
+    "suitable_problem_scales": "Low to moderate dimensions (e.g., 10-50); may struggle with high-dimensional problems due to averaging of leaders.",
+    "task_fit_for_problem": "Adequate for smooth single-basin problems like Zakharov; rotation may challenge the isotropic exploration, but leader guidance can still converge to basin.",
+    "code_evidence": [
+      "wolves = rng.uniform(lo, hi, size=(size, d)) initializes population uniformly.",
+      "order = np.argsort(fit); leaders = wolves[order[:min(3, size)]] selects three best.",
+      "a = 2.0 * max(0.0, 1.0 - step / total) linearly decays exploration parameter.",
+      "proposals += leader - aa * np.abs(cc * leader - wolves[:count]) computes leader-guided displacement.",
+      "proposals = np.clip(proposals / 3.0, lo, hi) averages three contributions and clips.",
+      "improved = values < fit[:count]; wolves[:count][improved], fit[:count][improved] = ... implements greedy selection."
+    ],
+    "algorithm_name": "grey_wolf_optimizer",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 0.047192843239599824,
+      "worst_error": 67.01129498779596,
+      "mean_error": 14.27149153794134,
+      "std_error": 22.958473274908478,
+      "median_error": 5.22259263902194,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:35:19.731357+08:00"
+  },
+  "whale_optimization": {
+    "advantages": [
+      "Simple implementation with vectorized NumPy operations and low per-iteration cost.",
+      "Elitist replacement ensures the stored fitness never worsens, preserving the best-found solution.",
+      "Combines best-referenced local-style moves with coordinate-wise uniform random exploration.",
+      "Coordinate-wise random fallback can independently restart dimensions, which may help escape stagnation in separable coordinates.",
+      "The spiral move samples around the current best and can refine a smooth basin."
+    ],
+    "algorithm_type": "Population-based stochastic metaheuristic (Whale Optimization Algorithm variant)",
+    "characteristics": [
+      "Maintains a fixed population whose size is selected as max(4, min(28, problem.remaining)).",
+      "Initializes all individuals uniformly in the box [lower, upper].",
+      "Uses the current best individual, selected by argmin fitness, to drive all new proposals.",
+      "Linearly decays a control parameter a from 2 toward 0 over approximately max_evals/size iterations.",
+      "Generates A and C from the same random array, so the encircling coefficient and distance coefficient are correlated.",
+      "Produces two movement types: encircling via best - A * |C*best - pop| and a logarithmic spiral around best.",
+      "Selects spiral or encircling independently per coordinate using a random threshold of 0.5.",
+      "Replaces a coordinate with a uniform random draw inside the bounds when |A| >= 1.",
+      "Accepts a proposal only if its objective value is strictly better than the corresponding current solution.",
+      "Handles box constraints only through clipping.",
+      "Contains no rotation, shift, or problem-specific adaptation."
+    ],
+    "code_evidence": [
+      "rng = np.random.default_rng(seed) initializes stochastic sampling.",
+      "size = max(4, min(28, problem.remaining)) determines population size.",
+      "pop = rng.uniform(lo, hi, size=(size, d)) initializes the population uniformly.",
+      "fit = problem.evaluate(pop) evaluates the initial population.",
+      "best = pop[int(np.argmin(fit))].copy() selects the current best individual.",
+      "a = 2.0 * (1.0 - step / total) linearly decays the control parameter.",
+      "A = 2.0 * a * r - a and C = 2.0 * r derive both coefficients from the same random array.",
+      "distance = np.abs(C * best - pop[:count]) computes coordinate-wise distance from the current best.",
+      "spiral = distance * np.exp(...) * np.cos(...) + best defines the spiral movement.",
+      "encircle = best - A * distance defines the encircling movement.",
+      "choose_spiral = rng.random((count, d)) < 0.5 selects spiral or encircling per coordinate.",
+      "proposals = np.where(np.abs(A) < 1.0, proposals, rng.uniform(lo, hi, size=(count, d))) applies coordinate-wise random fallback.",
+      "proposals = np.clip(proposals, lo, hi) enforces bounds.",
+      "improved = values < fit[:count] and the following assignment implement strict elitist replacement."
+    ],
+    "combination_potential": [
+      "Can be hybridized with a local search method after WOA proposals to refine a smooth basin.",
+      "Can serve as a stochastic global exploration component inside an ensemble or island model.",
+      "The elitist replacement mechanism can be combined with covariance adaptation to address rotated objectives.",
+      "Can be integrated with surrogate models because the algorithm stores only evaluated positions and values.",
+      "Could be used as a random-restart or perturbation strategy for a more directionally efficient optimizer."
+    ],
+    "convergence_behavior": "The algorithm converges through best-referenced proposals and strict elitist replacement. As a decays and |A| falls below 1 more often, fewer coordinates are replaced by uniform random draws and more coordinates use encircling or spiral moves, increasing exploitation. Progress can slow when proposals repeatedly fail or when coordinate-wise moves cannot follow coupled curved valleys.",
+    "core_idea": "Maintain a population and repeatedly create proposals by mixing two current-best-referenced moves, encircling and logarithmic spiral, with coordinate-wise uniform random fallback controlled by |A|, accepting only improvements.",
+    "disadvantages": [
+      "Uses the same random values for A and C, reducing diversity between the attack vector and distance scaling.",
+      "Mixing spiral and encircling per coordinate can create proposals that are not pure spiral or pure encircling moves.",
+      "Coordinate-wise uniform fallback when |A| >= 1 can cause many dimensions to become random early in the search.",
+      "The coordinate-wise update lacks covariance or rotation adaptation and may be inefficient on rotated coupled landscapes.",
+      "Strict improvement-only replacement can lead to stagnation if many proposals fail.",
+      "Clipping only handles bounds and may accumulate points on the boundary.",
+      "The decay schedule is tied to max_evals/size and may not match the actual remaining evaluations exactly."
+    ],
+    "exploration_exploitation_balance": "Exploration arises from uniform initial sampling and coordinate-wise uniform random fallback when |A| >= 1. Exploitation arises from best-referenced encircling and spiral moves when |A| < 1. The linear decay of a shifts the search from more random fallback early to more best-referenced movement later.",
+    "implementation_complexity": "Low; the algorithm is a compact vectorized NumPy implementation with a simple loop and no complex data structures.",
+    "parameter_sensitivity": "The population size and control parameter a are derived from the evaluation budget and current iteration rather than exposed as user-tunable parameters, making the search balance indirectly sensitive to population-size choice and the linear decay schedule.",
+    "space_complexity": "O(population_size * dimension) for the population and fitness array, plus transient arrays for A, C, distance, spiral, encircling, proposals, and values, all O(count * dimension).",
+    "suitable_problem_scales": "Best suited to low-to-moderate-dimensional continuous box-constrained problems with modest evaluation budgets; the coordinate-wise operations and lack of rotation adaptation may be less suitable for strongly coupled high-dimensional landscapes.",
+    "task_fit_for_problem": "For a smooth single-basin shifted and rotated 10-dimensional Zakharov problem, the best-referenced encircling and spiral moves can refine a single basin and elitist replacement preserves the best found, but the coordinate-wise update and lack of rotation adaptation may be less efficient when coordinates are strongly coupled, and hidden shift or rotation are not explicitly handled.",
+    "time_complexity": "O(population_size * dimension) per iteration for vectorized proposal generation and evaluation, with the number of iterations approximately max_evals / population_size.",
+    "algorithm_name": "whale_optimization",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 4.511040201006153,
+      "worst_error": 11.884429049478001,
+      "mean_error": 8.432271962524151,
+      "std_error": 2.754140026111875,
+      "median_error": 9.924090075015386,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:36:39.994516+08:00"
+  },
+  "continuous_ant_colony": {
+    "advantages": [
+      "Simple, low-overhead algorithm with few tunable parameters.",
+      "Does not require gradient information and handles bound constraints by clipping candidate samples.",
+      "Elitist archive preserves the best solutions found across iterations.",
+      "Per-coordinate step sizes adapt from current archive dispersion, allowing natural contraction as solutions concentrate.",
+      "Batched evaluation of generated ants can exploit vectorized objective evaluation."
+    ],
+    "algorithm_type": "Rank-weighted Gaussian-kernel ant-colony optimization for continuous domains",
+    "characteristics": [
+      "Maintains a fixed-size elite archive of at most 50 solutions, initialized uniformly within the bounds.",
+      "Uses rank-based selection weights computed from a Gaussian function of rank, with selection_pressure=0.15.",
+      "Generates up to 25 candidate ants per iteration around probabilistically selected archive solutions.",
+      "Defines per-dimension sampling deviation as 0.85 times the mean absolute deviation of the archive around the selected center.",
+      "Applies a very small fallback standard deviation of 1e-6 times the bound range.",
+      "Clips newly sampled coordinates to the feasible lower and upper bounds.",
+      "Updates the archive by sorting the combined old archive and new samples and keeping the best archive_size solutions.",
+      "Uses coordinate-wise independent Gaussian sampling and does not model covariance or rotation."
+    ],
+    "code_evidence": [
+      "`archive = rng.uniform(lower, upper, size=(initial_size, dimension))`: initial archive is uniformly random within the problem bounds.",
+      "`weights = np.exp(-ranks**2 / (2.0 * (selection_pressure * size) ** 2)); weights /= np.sum(weights)`: rank-based Gaussian selection weights are used.",
+      "`centers = rng.choice(size, size=min(ant_count, problem.remaining), p=weights)`: promising archive members are selected as sampling centers.",
+      "`sigma = deviation_scale * np.mean(np.abs(archive - center), axis=0)`: coordinate-wise step size is based on archive dispersion around the selected center.",
+      "`samples[row] = np.clip(rng.normal(center, sigma), lower, upper)`: new samples are generated by independent normal perturbation and clipped to bounds.",
+      "`keep = np.argsort(combined_fitness)[:archive_size]`: archive update is elitist, keeping only the best solutions from the combined set.",
+      "`fallback_sigma = (upper - lower) * 1e-6`: the lower bound on sampling deviation is extremely small."
+    ],
+    "combination_potential": [
+      "Can be hybridized with covariance matrix adaptation or rotation-invariant operators to handle coupled objectives.",
+      "Can be improved with restart or diversity maintenance mechanisms to escape archive contraction and premature convergence.",
+      "Can serve as a local refinement component after a more exploratory global search method.",
+      "Can be integrated into ensemble algorithms that combine several operators with different exploration-exploitation biases."
+    ],
+    "convergence_behavior": "Search begins broadly because the initial archive is uniform and step sizes are relatively large. As the archive improves and contracts, the mean absolute deviations and therefore sampling step sizes shrink, shifting the search toward local exploitation. Without covariance modeling or restarts, it may converge quickly to a promising basin but can stagnate if the landscape is rotated or not aligned with coordinate axes.",
+    "core_idea": "Maintain a sorted archive of promising continuous solutions, select archive members as Gaussian sampling centers using rank-based weights, generate new candidate solutions with coordinate-wise adaptive deviations derived from archive dispersion, and retain the best archive-size solutions.",
+    "disadvantages": [
+      "Coordinate-wise independent Gaussian sampling ignores correlations and rotations, limiting performance on coupled landscapes.",
+      "Archive truncation and shrinking deviations can lead to premature convergence when archive diversity collapses.",
+      "The extremely small fallback standard deviation offers almost no global escape after the archive contracts.",
+      "Fixed archive size of at most 50 may be too small to maintain diversity on difficult or multimodal problems.",
+      "Hard-coded selection and step-size parameters may be poorly calibrated for different problem scales or budgets.",
+      "Clipping at boundaries does not redistribute probability mass, so sampling near bounds may produce many identical clipped values."
+    ],
+    "exploration_exploitation_balance": "Exploration is driven by the dispersion of the archive and by rank-based sampling probabilities, while exploitation arises from sampling many ants around selected archive members and elitist truncation. The balance is implicit and depends on current archive concentration, with little explicit exploration remaining once the archive has contracted.",
+    "implementation_complexity": "Low: the algorithm consists of uniform initialization, rank-weight calculation, coordinate-wise mean absolute deviation computation, Gaussian sampling with clipping, and elitist archive truncation.",
+    "parameter_sensitivity": "Performance depends on hard-coded selection_pressure=0.15, deviation_scale=0.85, ant_count=25, and archive_size=min(50, max_evals). Selection pressure controls how strongly the best archive members are preferred, deviation_scale directly scales the adaptive step sizes, ant_count controls samples per iteration, and archive_size limits population diversity and memory.",
+    "space_complexity": "O(archive_size * dimension + ant_count * dimension), dominated by storing the archive and one generation of candidate samples; with default parameters and dimension 10 this is very small.",
+    "suitable_problem_scales": "Most suitable for low-to-moderate-dimensional continuous problems with smooth or unimodal landscapes that are coordinate-aligned or only mildly coupled; less suitable for strongly rotated, ill-conditioned, high-dimensional, or highly multimodal problems.",
+    "task_fit_for_problem": "For the supplied task context of a smooth single-basin 10-dimensional rotated Zakharov problem, the method can maintain a small elite archive and exploit the single basin, but its diagonal coordinate-wise Gaussian perturbations do not explicitly model rotation coupling. It is plausible for moderate-dimensional smooth optimization but likely less effective than covariance-adaptive or rotation-invariant methods on the rotated valley.",
+    "time_complexity": "Per iteration, O(ant_count * archive_size * dimension) for computing deviations and generating samples, plus the cost of objective evaluations. With archive_size at most 50 and ant_count fixed at 25, overhead is low and total runtime is dominated by problem.evaluate.",
+    "algorithm_name": "continuous_ant_colony",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 1.5738862657599384E-08,
+      "worst_error": 4.4414036892703734E-08,
+      "mean_error": 3.2861248655535744E-08,
+      "std_error": 9.55610955582967E-09,
+      "median_error": 3.585702756936371E-08,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:38:01.341279+08:00"
+  },
+  "harmony_search": {
+    "algorithm_type": "Harmony Search",
+    "core_idea": "Maintains a harmony memory of candidate solutions and generates new candidates by either selecting from memory with high probability or random re-initialization, followed by a small pitch adjustment perturbation.",
+    "characteristics": [
+      "Population-based metaheuristic with fixed-size harmony memory.",
+      "Memory size is dynamically set between 4 and 24 based on remaining evaluations.",
+      "New candidates are generated by memory consideration with probability 0.9, otherwise uniform random sampling.",
+      "Pitch adjustment adds Gaussian noise scaled by 0.02 times the search range, applied only to dimensions selected from memory.",
+      "Candidates are clipped to the feasible bounds after perturbation.",
+      "Worst-in-memory replacement: a new candidate replaces the memory entry with the highest objective value if it improves upon it.",
+      "Uses a single random number generator seeded for reproducibility."
+    ],
+    "advantages": [
+      "Simple to implement with few control parameters.",
+      "Memory consideration promotes exploitation of previously found good regions.",
+      "Random re-initialization and pitch adjustment provide diversity to escape local optima.",
+      "Adaptive memory size scales with remaining budget, balancing exploration and exploitation over time."
+    ],
+    "disadvantages": [
+      "Pitch adjustment magnitude is fixed relative to search range, which may be too large or small depending on landscape scale.",
+      "Worst-replacement strategy can lead to premature convergence if memory diversity is lost.",
+      "No explicit mechanism to handle rotated or ill-conditioned problems; coordinate-wise operations ignore variable interactions.",
+      "Memory size upper bound (24) may be insufficient for high-dimensional or highly multimodal problems."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search methods to refine memory solutions.",
+      "Memory initialization could be seeded with solutions from other optimizers.",
+      "Pitch adjustment step size could be adapted using feedback from search progress.",
+      "Replacement strategy could be modified to maintain diversity, e.g., crowding or niching."
+    ],
+    "convergence_behavior": "Converges by gradually improving the worst solution in memory; exploitation intensifies as memory fills with better solutions, but convergence rate depends on pitch adjustment and random re-initialization balance.",
+    "exploration_exploitation_balance": "Exploration is driven by random re-initialization (10% chance) and pitch adjustment noise; exploitation comes from memory consideration (90% chance). The balance is static throughout the run.",
+    "implementation_complexity": "Low; the algorithm consists of a single loop with basic array operations and no complex data structures.",
+    "parameter_sensitivity": "Sensitive to memory consideration rate (fixed at 0.9) and pitch adjustment bandwidth (0.02 of range); these are not tuned during the run and may not suit all problems.",
+    "space_complexity": "O(m * d) where m is memory size (4–24) and d is dimension; stores one matrix of candidate solutions and one array of their objective values.",
+    "time_complexity": "O(m * d) per iteration due to candidate generation and evaluation; worst-index search is O(m).",
+    "suitable_problem_scales": "Suitable for low to moderate dimensions (e.g., d ≤ 30) and limited evaluation budgets due to small memory size.",
+    "task_fit_for_problem": "The algorithm's coordinate-wise perturbation and fixed pitch adjustment may struggle with the rotated, coupled nature of the Zakharov function, as it does not adapt to variable interactions. However, the smooth single-basin structure may still allow convergence if the memory size and perturbation step happen to be appropriate.",
+    "code_evidence": [
+      "`size = max(4, min(24, problem.remaining))` sets adaptive memory size.",
+      "`choose_memory = rng.random((count, d)) < 0.9` implements memory consideration probability.",
+      "`candidate = np.where(choose_memory, memory[rows, cols], rng.uniform(lo, hi, size=(count, d)))` selects from memory or random.",
+      "`candidate += rng.normal(0.0, 0.02, size=(count, d)) * (hi - lo) * choose_memory` applies pitch adjustment only to memory-chosen dimensions.",
+      "`candidate = np.clip(candidate, lo, hi)` enforces bounds.",
+      "`worst = int(np.argmax(values))` and `if score < values[worst]: memory[worst], values[worst] = candidate[i], score` implement worst-replacement."
+    ],
+    "algorithm_name": "harmony_search",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 12.714528351075387,
+      "worst_error": 28.658569072354396,
+      "mean_error": 23.301393398178806,
+      "std_error": 5.047313097390382,
+      "median_error": 24.506270933243968,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:38:22.645797+08:00"
+  },
+  "coordinate_search": {
+    "algorithm_type": "Deterministic local search with random restarts",
+    "core_idea": "Iteratively probes coordinate-axis directions with a decreasing step size, accepting only improvements, and resets the step vector randomly when it becomes too small.",
+    "characteristics": [
+      "Uses axis-aligned positive and negative unit directions for local moves.",
+      "Step size is initialized as 0.2 times the domain range per dimension.",
+      "Step size is halved when no improving move is found.",
+      "When step size drops below 1e-12, it is reset to a random vector scaled by 0.01 times the domain range.",
+      "Evaluates proposals in batches limited by the remaining budget.",
+      "Only accepts a new point if its objective value is strictly lower.",
+      "Uses a fixed random seed for reproducibility."
+    ],
+    "advantages": [
+      "Simple to implement with no gradient information required.",
+      "Low per-iteration cost due to coordinate-wise perturbations.",
+      "Random step resets provide a mechanism to escape local stagnation.",
+      "Deterministic behavior given a seed, aiding debugging."
+    ],
+    "disadvantages": [
+      "Coordinate-axis search cannot follow rotated valleys efficiently.",
+      "Step halving leads to slow progress on flat or weakly improving regions.",
+      "Random step reset may discard accumulated progress and restart from a poor region.",
+      "No population or memory of past points to guide global exploration."
+    ],
+    "combination_potential": [
+      "Can be hybridized with population-based methods to refine local solutions.",
+      "Step size adaptation could be replaced by a more sophisticated schedule.",
+      "Random restart mechanism could be informed by surrogate models or historical data.",
+      "Coordinate directions could be rotated to align with estimated local curvature."
+    ],
+    "convergence_behavior": "Monotonically decreasing objective values with step size reduction; random resets introduce non-monotonic jumps in search trajectory.",
+    "exploration_exploitation_balance": "Primarily exploitative due to local coordinate moves and step halving; random step resets inject occasional exploration.",
+    "implementation_complexity": "Low",
+    "parameter_sensitivity": "Sensitive to initial step size factor (0.2) and reset magnitude (0.01); too large steps may miss improvements, too small may cause premature stagnation.",
+    "space_complexity": "O(d) for storing current point, step vector, and direction proposals.",
+    "time_complexity": "O(d * evaluations) per iteration, where d is dimension and evaluations are limited by remaining budget.",
+    "suitable_problem_scales": "Low to moderate dimensions (e.g., d <= 20) due to coordinate-wise search inefficiency in high dimensions.",
+    "task_fit_for_problem": "Poor fit for a rotated unimodal function because axis-aligned moves cannot align with the rotated basin, leading to slow progress and frequent step reductions.",
+    "code_evidence": [
+      "step = 0.2 * (hi - lo) initializes step size proportional to domain width.",
+      "directions = np.vstack((np.eye(problem.dimension), -np.eye(problem.dimension))) creates 2d axis-aligned unit vectors.",
+      "proposals = np.clip(x + directions * step, lo, hi) generates candidate points along each coordinate direction.",
+      "if scores[index] < value: x, value = proposals[index].copy(), scores[index] only updates on strict improvement.",
+      "else: step *= 0.5 halves step size when no improvement found.",
+      "if np.max(step) < 1e-12: step = 0.01 * (hi - lo) * rng.random(problem.dimension) resets step randomly."
+    ],
+    "algorithm_name": "coordinate_search",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 9.598863925930345E-09,
+      "worst_error": 9.979714832297759E-09,
+      "mean_error": 9.875759587885114E-09,
+      "std_error": 1.1738946606185513E-10,
+      "median_error": 9.892204388961545E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:38:40.623566+08:00"
+  },
+  "lshade": {
+    "algorithm_type": "Evolutionary Algorithm (Differential Evolution variant)",
+    "core_idea": "L-SHADE adapts DE mutation and crossover rates using a historical memory of successful parameters, while linearly reducing population size to shift from exploration to exploitation.",
+    "characteristics": [
+      "Uses current-to-pbest/1 mutation with archive to maintain diversity and avoid premature convergence.",
+      "Employs success-history adaptation for scale factor F and crossover rate CR, storing means in a circular memory of size 6.",
+      "Linearly reduces population size from an initial value (min(18*dim, budget)) down to 4 over the evaluation budget.",
+      "Maintains an external archive of replaced solutions, with capacity 2.6 times current population size, to supply diverse base vectors.",
+      "Selects p-best individuals from the top p% (p=0.11) of the population for mutation, balancing greediness.",
+      "Generates F via Cauchy distribution and CR via normal distribution, both centered on historical memory values.",
+      "Applies binomial crossover with a guaranteed random dimension change to ensure at least one component is modified.",
+      "Handles boundary violations by reflecting trial vectors back toward the parent using midpoint repair.",
+      "Updates memory entries using weighted Lehmer mean of successful F and CR values, weighted by fitness improvement.",
+      "Removes worst individuals when population exceeds the linearly planned size, keeping the best according to fitness."
+    ],
+    "advantages": [
+      "Adaptation of F and CR reduces need for manual parameter tuning across different problem landscapes.",
+      "Linear population reduction naturally transitions from global exploration to local exploitation as budget is consumed.",
+      "Archive of replaced solutions helps maintain diversity and prevents stagnation in later stages.",
+      "Current-to-pbest/1 mutation with p-best selection provides a good balance between convergence speed and diversity.",
+      "Weighted memory update emphasizes larger improvements, making adaptation more responsive to landscape features."
+    ],
+    "disadvantages": [
+      "Linear population reduction schedule is fixed and may not match the optimal exploration/exploitation timing for all problems.",
+      "Memory size of 6 may be insufficient for highly dynamic or multimodal landscapes requiring more historical context.",
+      "Archive capacity tied to population size can lead to loss of useful diversity if population shrinks too quickly.",
+      "Boundary handling via midpoint repair may bias search toward the center of the feasible region.",
+      "Relies on finite fitness values; non-finite evaluations are discarded, potentially wasting budget on infeasible regions."
+    ],
+    "combination_potential": [
+      "Can be hybridized with local search methods (e.g., Nelder-Mead) to refine solutions in later stages.",
+      "Population reduction scheme can be replaced with adaptive or self-adaptive mechanisms for better budget allocation.",
+      "Mutation strategy can be augmented with other DE variants (e.g., rand/1) in an ensemble framework.",
+      "Archive management can be enhanced with clustering or niching to preserve multimodal diversity.",
+      "Memory update rule can incorporate decay or recency weighting to adapt faster to landscape changes."
+    ],
+    "convergence_behavior": "Convergence is driven by population reduction and p-best selection, which increasingly focus search on promising regions; the archive and Cauchy F sampling maintain some exploration capability even at small population sizes.",
+    "exploration_exploitation_balance": "Initially high exploration due to large population and diverse archive; shifts to exploitation as population shrinks and p-best selection becomes more elitist, with occasional large F values from Cauchy distribution providing sporadic exploration.",
+    "implementation_complexity": "Moderate; requires careful management of population, archive, memory arrays, and linear reduction schedule, but no complex data structures or surrogate models.",
+    "parameter_sensitivity": "Sensitive to initial population size (18*dim) and p_best_rate (0.11); memory size (6) and archive factor (2.6) are robust defaults; Cauchy and normal distribution parameters (0.1 scale) influence adaptation speed.",
+    "space_complexity": "O(N*dim + archive_size*dim) where N is current population size; archive size is at most 2.6*N, so overall O(N*dim).",
+    "time_complexity": "O(G * N * dim) per generation G, dominated by mutation, crossover, and evaluation; sorting for p-best selection adds O(N log N) per generation.",
+    "suitable_problem_scales": "Designed for continuous optimization with dimensions up to 100; effective for moderate budgets (10^4 to 10^6 evaluations) where adaptation and population reduction can take effect.",
+    "task_fit_for_problem": "Well-suited for CEC2022 F1 Zakharov because the smooth, single-basin structure benefits from L-SHADE's exploitation shift via population reduction, while rotation coupling is handled by the rotationally invariant mutation strategy and adaptive parameters.",
+    "code_evidence": [
+      "Line `max_population = min(18 * dimension, budget)` sets initial population size.",
+      "Line `p_best_rate = 0.11` defines the greediness of p-best selection.",
+      "Lines `memory_f = np.full(memory_size, 0.5)` and `memory_cr = np.full(memory_size, 0.5)` initialize historical memories.",
+      "Line `factor = mean_f + 0.1 * np.tan(np.pi * (rng.random() - 0.5))` generates F from Cauchy distribution.",
+      "Line `crossovers[row] = np.clip(rng.normal(mean_cr, 0.1), 0.0, 1.0)` generates CR from normal distribution.",
+      "Line `mutant = population[target] + factors[row] * (population[p_best] - population[target]) + factors[row] * (population[r1] - x_r2)` implements current-to-pbest/1 mutation.",
+      "Line `archive.append(previous)` stores replaced solutions in the archive.",
+      "Lines `memory_f[memory_position] = np.sum(weights * sf * sf) / denominator_f` update memory with weighted Lehmer mean.",
+      "Line `planned_size = int(round(((minimum_population - initial_population) / budget) * problem.nfe + initial_population))` computes linear population reduction.",
+      "Line `trial[outside] = (population[target, outside] + np.clip(trial[outside], lower[outside], upper[outside])) / 2.0` performs midpoint boundary repair."
+    ],
+    "algorithm_name": "lshade",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 5.930132829234935E-09,
+      "worst_error": 9.867846983979689E-09,
+      "mean_error": 8.379623750442988E-09,
+      "std_error": 1.4473074323845166E-09,
+      "median_error": 9.09130903892219E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:39:10.314283+08:00"
+  },
+  "s_lshade_dp": {
+    "advantages": [
+      "No external control parameters must be tuned by the user besides the random seed; operator selection and scaling factors adapt from search history.",
+      "Dual mutation operators provide both random-difference and pbest-guided search, allowing a switch between exploration and exploitation.",
+      "External archive introduces diversity from previously successful parents into mutation without keeping the whole search history.",
+      "Linear population reduction helps spend fewer evaluations on poor individuals and increases selection pressure later in the run.",
+      "Stagnation-based partial reinitialization can recover individuals that have stopped improving without restarting the whole population.",
+      "Midpoint boundary repair keeps trials inside the search space while retaining some influence from the parent."
+    ],
+    "algorithm_type": "Adaptive differential evolution (L-SHADE variant with dual mutation and stagnation restart)",
+    "characteristics": [
+      "Initializes up to 100 random individuals within the bound box and evaluates the full population before entering the main loop.",
+      "Samples one of two mutation operators per trial: DE/rand/1 with archive for draw < 0.3, current-to-pbest/1 with archive for 0.3 <= draw < 0.6, and otherwise the current best operator.",
+      "Maintains a 2x6 memory of scaling factors per operator and updates a randomly selected memory slot using a weighted Lehmer mean of successful F values.",
+      "Draws scaling factors as center + 0.1 * standard Cauchy, rejects non-positive or non-finite values, and caps accepted values at 1.0.",
+      "Forces crossover rate to 0.0 for the first half of the evaluation budget and for operator 0 throughout; operator 1 uses random CR in the second half, and one dimension is always mutated.",
+      "Maintains an external archive of replaced parents with capacity equal to 2.6 times the current population size, updating by append or random replacement.",
+      "Reduces population size linearly from the initial size to 4 over the remaining evaluation budget, sorting by fitness to keep the best subset.",
+      "Increments stagnation counters for non-improved trials after the first half of the budget and, when a counter exceeds 100, reinitializes selected coordinates using a convex blend between the current solution and a random point.",
+      "Updates the best_operator every 20 generations as the operator with the higher total improvement per consumed evaluation over the recent window.",
+      "Repairs out-of-bounds child coordinates by replacing them with the midpoint between the violated bound and the parent coordinate."
+    ],
+    "code_evidence": [
+      "`population = rng.uniform(lower, upper, size=(population_size, d))` and `fitness = np.asarray(problem.evaluate(population), dtype=float)` show random initialization and initial evaluation.",
+      "`memory = np.full((2, 6), 0.5, dtype=float)` creates the 2-operator, 6-entry scaling-factor memory.",
+      "`if draw < 0.3: operator = 0; elif draw < 0.6: operator = 1; else: operator = best_operator` selects the dual operators.",
+      "`factor = center + 0.1 * rng.standard_cauchy()` samples the scaling factor from the selected memory center with Cauchy variation, and `factor = min(float(factor), 1.0)` caps accepted values.",
+      "`cross_rate = 0.0 if problem.max_evals - problem.remaining <= 0.5 * budget or operator == 0 else rng.random()` enforces the two-phase CR rule and operator-0 axis-only crossover together with `mask[int(rng.integers(d))] = True`.",
+      "`elif operator == 0: mutant = population[i] + factor * (population[r1] - second)` and the `else` branch using `population[pbest]` distinguish random-difference and current-to-pbest mutation.",
+      "`archive_capacity = int(population_size * 2.6)` together with the archive append or random-replace block implements the external archive.",
+      "`planned_size = int(round(((minimum_population - maximum_population) / budget) * (problem.max_evals - problem.remaining) + maximum_population))` linearly reduces the population size.",
+      "`if stagnation[i] > 100 or problem.remaining == 0: continue` and `candidate[perturb] = progress * candidate[perturb] + (1.0 - progress) * random_point[perturb]` implement partial stagnation reinitialization.",
+      "`rates = np.divide(improvement, consumed, out=np.zeros(2), where=consumed > 0); best_operator = int(np.argmax(rates))` updates the preferred operator every 20 generations."
+    ],
+    "combination_potential": [
+      "Can be combined with crossover-rate memory or adaptive CR strategies by extending the historical memory to include successful crossover rates.",
+      "The mutation pool can be expanded with other DE strategies while retaining the dual-operator selection and archive mechanism.",
+      "The stagnation restart could be replaced or hybridized with local search or global top-k reinitialization for stronger escape behavior.",
+      "The archive mechanism can feed ensemble DE variants or be shared within island models or cooperative coevolution.",
+      "The linear population reduction and historical memory can be integrated into other population-based metaheuristics that use DE-like mutation."
+    ],
+    "convergence_behavior": "Early search is exploratory due to uniform initialization and archive-based differences; after the first half of the budget, pbest guidance and shrinking population increase exploitation, while stagnation restarts may periodically re-diversify selected individuals. The search does not use gradient or local models and may stall where one-coordinate mutations are ineffective.",
+    "core_idea": "A dual-mutation L-SHADE differential evolution variant that combines historical scaling-factor memory, linear population reduction, an external archive, stochastic operator selection, and stagnation-triggered partial reinitialization.",
+    "disadvantages": [
+      "Operator 0 always uses crossover rate 0.0, so its trial changes only one coordinate per individual, which can be inefficient for rotated or strongly coupled variables.",
+      "Crossover-rate adaptation is limited: CR is not stored in historical memory and is fixed to zero in the first half of the evaluation budget.",
+      "Operator selection is partly hard-coded by fixed probabilities, and the best operator is updated only every 20 generations using a coarse improvement-per-evaluation rate.",
+      "The stagnation restart mechanism activates only after half the budget and after 100 stagnant generations, which may delay recovery in early phases.",
+      "Population reduction to four individuals may cause diversity collapse and premature convergence near the end of the search.",
+      "The archive only stores replaced parents and uses random replacement when full; diversity is not actively maintained.",
+      "Equal-fitness trials are accepted as replacements and can cause drift without entering the success memory, potentially affecting the parent pool."
+    ],
+    "exploration_exploitation_balance": "Exploration comes from random/archive-based parent differences, initial uniform sampling, and stagnation reinitialization; exploitation comes from current-to-pbest mutation, truncation to the best individuals, and memory-driven scaling factors. The balance is time-dependent: crossover is deliberately coordinate-wise in the first half, and the population shrinks to favor exploitation later.",
+    "implementation_complexity": "Moderate; the implementation uses simple vectorized NumPy operations for mutation, crossover, and boundary repair, with small loops over the population and memory updates; no model building or complex adaptation is required.",
+    "parameter_sensitivity": "Low external sensitivity because only the seed is exposed; the numerous fixed internal settings such as population cap 100, memory size 6, archive factor 2.6, restart threshold 100, and operator probabilities are hard-coded and may still be problem-dependent, but they are not tunable from the interface.",
+    "space_complexity": "O(N*d) memory for the current population and archive, where N is at most 100 and the archive is at most 2.6N; for this task with d=10 the storage is small and independent of evaluation count.",
+    "suitable_problem_scales": "Suited to low- and moderate-dimensional continuous black-box problems with an evaluation budget and box constraints, especially smooth or weakly coupled functions; its population cap and fixed archive make it lightweight for expensive objectives.",
+    "task_fit_for_problem": "The algorithm is a reasonable fit for a smooth single-basin shifted and rotated Zakharov problem in 10 dimensions: pbest-guided mutation and linear population reduction support exploitation of the single basin, while the archive and restart mechanisms provide some robustness. However, the fixed one-coordinate crossover for operator 0 and delayed CR adaptation may make progress slower on rotated coordinates.",
+    "time_complexity": "Per generation, mutation and selection are O(N*d) with population size N <= 100, plus O(N log N) for sorting; total wall-clock time scales with the number of evaluations times the objective cost and with d for internal operations.",
+    "algorithm_name": "s_lshade_dp",
+    "measured_performance": {
+      "search_score": null,
+      "best_error": 5.3076973927090876E-09,
+      "worst_error": 9.888935892377049E-09,
+      "mean_error": 8.434523124378757E-09,
+      "std_error": 1.2531729619064731E-09,
+      "median_error": 8.475382173855905E-09,
+      "valid_runs": 10,
+      "requested_runs": 10,
+      "fe_budget": 200000
+    },
+    "profile_generated_at": "2026-10-14T22:41:09.621388+08:00"
+  }
+}

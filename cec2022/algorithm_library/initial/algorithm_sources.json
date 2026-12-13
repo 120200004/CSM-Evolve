@@ -1,0 +1,97 @@
+{
+  "de_rand_1_bin": {
+    "display_name": "DE/rand/1/bin",
+    "role": "canonical baseline and CSM seed",
+    "citation": "Storn and Price, Differential Evolution - A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces, Journal of Global Optimization, 1997.",
+    "comparison_reference": "MetaDE CEC2022 study reports DE/rand/1/bin with population 100, F=0.5, and CR=0.9.",
+    "reproduction_status": "canonical strategy with the cited baseline settings; adapted to the shared FE interface"
+  },
+  "de_best_1_bin": {
+    "display_name": "DE/best/1/bin",
+    "role": "DE mechanism-diversity seed",
+    "citation": "Storn and Price, 1997, Differential Evolution.",
+    "reproduction_status": "canonical mutation/crossover variant; local parameterization, not a separate published benchmark reproduction"
+  },
+  "jade_lite": {
+    "display_name": "JADE-lite",
+    "role": "adaptive-DE seed",
+    "citation": "Zhang and Sanderson, JADE: Adaptive Differential Evolution With Optional External Archive, IEEE Transactions on Evolutionary Computation, 2009.",
+    "reproduction_status": "lightweight JADE-inspired implementation; not claimed as exact JADE reproduction"
+  },
+  "pso_constriction": {
+    "display_name": "PSO with constriction",
+    "role": "swarm-family diversity seed",
+    "citation": "Clerc and Kennedy, The Particle Swarm - Explosion, Stability, and Convergence in a Multidimensional Complex Space, IEEE Transactions on Evolutionary Computation, 2002.",
+    "reproduction_status": "standard constriction-factor variant using chi=0.7298; local parameterization"
+  },
+  "real_coded_ga": {
+    "display_name": "Real-coded genetic algorithm",
+    "role": "recombination-family diversity seed",
+    "citation": "Generic real-coded selection, arithmetic crossover, and mutation design.",
+    "reproduction_status": "generic implementation; not an exact reproduction of a named published GA"
+  },
+  "evolution_strategy": {
+    "display_name": "Evolution strategy",
+    "role": "self-adaptive step-size search seed",
+    "citation": "Rechenberg, Evolutionsstrategie: Optimierung technischer Systeme nach Prinzipien der biologischen Evolution, 1973.",
+    "reproduction_status": "compact one-parent Gaussian ES variant; not a full reproduction of a specific ES paper"
+  },
+  "simulated_annealing": {
+    "display_name": "Simulated annealing",
+    "role": "single-trajectory stochastic-search seed",
+    "citation": "Kirkpatrick, Gelatt, and Vecchi, Optimization by Simulated Annealing, Science, 1983.",
+    "reproduction_status": "generic bounded continuous SA implementation"
+  },
+  "artificial_bee_colony": {
+    "display_name": "Artificial bee colony",
+    "role": "food-source search diversity seed",
+    "citation": "Karaboga, An Idea Based on Honey Bee Swarm for Numerical Optimization, Technical Report, 2005.",
+    "reproduction_status": "compact continuous ABC variant; not an exact reproduction of a specific benchmark implementation"
+  },
+  "grey_wolf_optimizer": {
+    "display_name": "Grey wolf optimizer",
+    "role": "leader-guided swarm diversity seed",
+    "citation": "Mirjalili, Mirjalili, and Lewis, Grey Wolf Optimizer, Advances in Engineering Software, 2014.",
+    "reproduction_status": "standard leader-based GWO structure with local parameterization"
+  },
+  "whale_optimization": {
+    "display_name": "Whale optimization algorithm",
+    "role": "encircling/spiral swarm diversity seed",
+    "citation": "Mirjalili and Lewis, The Whale Optimization Algorithm, Advances in Engineering Software, 2016.",
+    "reproduction_status": "standard WOA structure with local parameterization"
+  },
+  "continuous_ant_colony": {
+    "display_name": "Continuous-domain ant colony (ACOR-style)",
+    "role": "continuous sampling and ranked archive diversity seed",
+    "citation": "Socha and Dorigo, Ant Colony Optimization for Continuous Domains, European Journal of Operational Research, 2008.",
+    "reproduction_status": "rank-weighted Gaussian-kernel ACOR-style implementation with local parameter settings; not an exact reproduction of a benchmark-specific configuration"
+  },
+  "harmony_search": {
+    "display_name": "Harmony search",
+    "role": "memory-based construction diversity seed",
+    "citation": "Geem, Kim, and Loganathan, A New Heuristic Optimization Algorithm: Harmony Search, Simulation, 2001.",
+    "reproduction_status": "compact continuous HS variant with local parameterization"
+  },
+  "coordinate_search": {
+    "display_name": "Coordinate search",
+    "role": "direct-search and local-refinement diversity seed",
+    "citation": "Generic bounded coordinate direct search.",
+    "reproduction_status": "generic implementation; not claimed as an exact named benchmark method"
+  },
+  "lshade": {
+    "display_name": "L-SHADE",
+    "role": "published adaptive-DE baseline and CSM seed",
+    "citation": "Tanabe and Fukunaga, Improving the Search Performance of SHADE Using Linear Population Size Reduction, IEEE CEC 2014.",
+    "reference_implementation": "https://github.com/P-N-Suganthan/2022-SO-BO/tree/main/CEC2022/C-Code",
+    "implementation_note": "Python implementation of current-to-pbest/1/bin, success-history adaptation, external archive, and linear population reduction. Initial population 18D, memory size 6, archive rate 2.6, and p-best rate 0.11 follow the CEC2022 repository example.",
+    "reproduction_status": "published L-SHADE mechanisms adapted to the shared Python FE interface; not claimed as a bitwise reproduction"
+  },
+  "s_lshade_dp": {
+    "display_name": "S-LSHADE-DP",
+    "role": "recent published adaptive-DE baseline and CSM seed",
+    "citation": "Le Van Cuong, Nguyen Ngoc Bao, Nguyen Khanh Phuong, and Huynh Thi Thanh Binh, Dynamic Perturbation for Population Diversity Management in Differential Evolution, GECCO 2022 Companion, DOI: 10.1145/3520304.3529075.",
+    "reference_implementation": "https://github.com/cuonglvsoict/S-LSHADE-DP",
+    "implementation_note": "Mechanism-complete Python port of the authors' public C++ design: L-SHADE population reduction, two mutation operators, 20-generation operator success tracking, success-history F adaptation, archive, stagnation tracking, and dynamic perturbation.",
+    "reproduction_status": "Source-based algorithm port using NumPy RNG and the shared Python FE interface; not bitwise-identical to the authors' C++ executable."
+  }
+}

@@ -1,0 +1,18 @@
+# data archives are distributed as GitHub release assets, not in the repository
+data/raw/
+*.zip
+!data/demo/*.zip
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# runs and caches
+runs/
+outputs/
+*.log
+*.tmp

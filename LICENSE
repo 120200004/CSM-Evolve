@@ -1,0 +1,33 @@
+CSM-Evolve data and reproducibility archive
+==========================================
+
+Copyright (c) 2026 the authors of the accompanying manuscript.
+
+The authors' own material in this archive — the source code, the configurations, the
+generated optimizer programs, the run-level records, and the documentation — is released
+under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt this material for any purpose, provided you give appropriate
+credit, link to the license, and indicate whether changes were made.
+
+Third-party material
+--------------------
+
+This archive redistributes material that originates elsewhere:
+
+- TSPLIB instances, CEC2022 benchmark definitions, and the RECOB benchmark tasks retain their
+  original licenses and terms of use.
+- Source copies of LLaMEA, ReEvo, EvoPrompt, EoH, OpenEvolve, and CodeEvolve retain the
+  licenses of their respective upstream repositories; the corresponding LICENSE files are
+  included in the code package.
+- The seven archives in data/raw/ include pretrained surrogate models supplied with the RECOB
+  benchmark. They are redistributed unmodified for reproducibility.
+
+Where the upstream license could not be confirmed, data/MANIFEST.json marks the affected
+entries explicitly rather than asserting a license.
+
+No warranty
+-----------
+
+The material is provided "as is", without warranty of any kind.

@@ -1,0 +1,6 @@
+License pending final project-owner selection.
+
+The source code, curated datasets, trained model artifacts, and third-party
+experimental results may have different licensing requirements. Do not publish
+this repository until the project owner selects a code license and completes the
+source-by-source dataset and model redistribution audit.

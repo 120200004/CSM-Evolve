@@ -1,0 +1,17 @@
+[
+  "orig_particle_swarm_optimization",
+  "orig_artificial_bee_colony",
+  "orig_genetic_algorithm",
+  "orig_simulated_annealing",
+  "orig_tabu_search",
+  "orig_ant_colony_optimization",
+  "orig_firefly_algorithm",
+  "src_ahga_ppo_bounded",
+  "src_dccets_acoga_eao_bounded",
+  "src_hs_pso_bounded",
+  "src_ibwo",
+  "src_iwhbo_bounded",
+  "src_mrmpso_bounded",
+  "src_msaoa_bounded",
+  "src_poa_tsp"
+]

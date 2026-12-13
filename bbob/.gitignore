@@ -1,0 +1,7 @@
+.deps/
+.cache/
+runs/*
+!runs/bbob_five_cases/
+__pycache__/
+*.py[cod]
+.env

@@ -1,0 +1,8 @@
+_target_: utils.llm_client.openai.OpenAIClient
+
+model: ${oc.env:COMPARISON_MODEL}
+temperature: 0.2
+top_p: 0.75
+max_tokens: 16384
+api_key: ${oc.env:TAIGW_API_KEY,null}
+base_url: https://ai.ctaigw.cn/v1

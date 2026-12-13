@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "problem": "minimize_max_min_distance_ratio",
+  "instance": {
+    "id": "n14_d3",
+    "num_points": 14,
+    "dimension": 3,
+    "bounds": [
+      0.0,
+      1.0
+    ],
+    "objective": "(d_max/d_min)^2",
+    "direction": "minimize"
+  },
+  "evaluator_return": "numpy array with shape (14, 3)",
+  "source_count": 12
+}

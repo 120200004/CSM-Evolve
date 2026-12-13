@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source_type": "n21_initial_algorithms",
+  "n21": {
+    "algorithm_count": 15,
+    "algorithms": [
+      "n21_algorithms/initial_01_hexagonal_local_optimization.py",
+      "n21_algorithms/initial_04_random_encoded_local_search.py",
+      "n21_algorithms/initial_05_random_genetic_local_search.py",
+      "n21_algorithms/initial_06_hexagonal_scipy_refinement_variant.py",
+      "n21_algorithms/initial_07_hexagonal_voronoi_refinement.py",
+      "n21_algorithms/initial_08_hybrid_hexagonal_neighbor_search.py",
+      "n21_algorithms/initial_09_random_encoded_numpy_search.py",
+      "n21_algorithms/initial_10_hexagonal_scipy_search_variant.py",
+      "n21_algorithms/initial_11_random_rbf_refinement.py",
+      "n21_algorithms/initial_12_hexagonal_diversity_search.py",
+      "n21_algorithms/initial_13_numba_physics_refinement.py",
+      "n21_algorithms/initial_14_genetic_slsqp_refinement.py",
+      "n21_algorithms/initial_15_hexagonal_local_search.py",
+      "n21_algorithms/initial_16_voronoi_refinement.py",
+      "n21_algorithms/initial_17_projection_annealing.py"
+    ]
+  }
+}

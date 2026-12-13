@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "source_type": "mixed_user_provided_source",
+  "algorithm_count": 15,
+  "algorithms": [
+    {
+      "file": "algorithms/initial_01_dynamic_convex_spectral_evolution.py",
+      "attachment_id": "897ecaa3-3370-4f28-9a3d-0b55dad54a52",
+      "sha256": "a4c993861bf3364b6217b8a8340e9d2d00850ae903939b66f8ce458b29afb56c"
+    },
+    {
+      "file": "algorithms/initial_02_ga_hybrid_simplified_serial.py",
+      "attachment_id": "d062dc15-ca66-48ef-83a5-759eb53a6869",
+      "sha256": "e06c245407bec0cbaf2c8d03ac8961f1609aa41050d3af435f36af1dc9b67a1b"
+    },
+    {
+      "file": "algorithms/initial_03_enhanced_hybrid_simplified.py",
+      "attachment_id": "65261a75-6f96-41bd-ab29-53f9a9cb89e9",
+      "sha256": "218f69bdb7977e2fdb8e0c672f069dc0d4d8e400dbee66774e59657850efdfe1"
+    },
+    {
+      "file": "algorithms/initial_04_ga_time_management_local_polishing.py",
+      "attachment_id": "1f64a163-4af4-42a2-9031-d408c7c0c4b5",
+      "sha256": "697d253e1ac04262a82225986d351d9a0ceb5062bf2f2f94d9e0b06cee1d1243"
+    },
+    {
+      "file": "algorithms/initial_05_hybrid_genetic_local_search.py",
+      "attachment_id": "3164916a-3fb7-4b1c-a233-70e325f4a9b9",
+      "sha256": "2c65f114638d97cf899c5893c1a2e23d7816a688f980a149e7ecfdd1c15d96c8"
+    },
+    {
+      "file": "algorithms/initial_06_lp_guided_mathematical_hybrid.py",
+      "attachment_id": "6a67d2d2-4cea-4998-86bc-c7f0166e2b30",
+      "sha256": "b685d6871cfe006ac14c4dc6dca12fab27b951facc3fa744202dd3c3afdca414"
+    },
+    {
+      "file": "algorithms/initial_08_lp_iterative_refinement_restarts.py",
+      "source_reference": "FirstAutocorrIneq user message, algorithm 08",
+      "sha256": "ce76eac6779cb368d40d1753da7acec2031a31c406b12834a5b50f474d8f85c4"
+    },
+    {
+      "file": "algorithms/initial_10_particle_swarm_optimization.py",
+      "source_reference": "FirstAutocorrIneq user message, algorithm 10",
+      "sha256": "60d4b46909dcca5966c8ce4a3205fac4792e163e24570fd34ccda1223c00914c"
+    },
+    {
+      "file": "algorithms/initial_11_differential_evolution.py",
+      "source_reference": "FirstAutocorrIneq user message, algorithm 11",
+      "sha256": "f6eb2f081b0632eb5720e9079e396edf2b27e0542d0e50e40ec5522eea907cba"
+    },
+    {
+      "file": "algorithms/initial_12_projected_gradient_descent.py",
+      "source_reference": "FirstAutocorrIneq user message, algorithm 12",
+      "sha256": "35f221b8f697938d88022cdd557e464345d06a7bf667812e33160bb5c663af0c"
+    },
+    {
+      "file": "algorithms/initial_13_spectral_envelope_search.py",
+      "source_reference": "Adapted from user attachment fc861b81-8e54-4f77-bcc8-3b21456747d6",
+      "sha256": "a53d4be34fadfb8f813b7b7e9b6b4a75fe85b1a138c6404158f5fc793180b6c5"
+    },
+    {
+      "file": "algorithms/initial_14_bounded_population_search.py",
+      "source_reference": "Adapted from user attachment 36af5d20-5986-4313-ac17-492071076a95",
+      "sha256": "d419570ba557be0634bd130db50b9b082a58906c351618ba8b520272b30d0bb7"
+    },
+    {
+      "file": "algorithms/initial_15_lp_direction_polish.py",
+      "source_reference": "Adapted from user attachments f63cca17-13c9-4fee-b793-2f40561d774a and 8c70639c-02f8-4b03-9fb1-421ce6c5f3cf",
+      "sha256": "2b063b598b468dd4714aba4f5073bcf4365e6118bab182168dd85e6b61f4dc35"
+    },
+    {
+      "file": "algorithms/initial_16_projected_step_search.py",
+      "source_reference": "Adapted from user attachment 8fb6876c-792f-48f0-9e7d-b0ae3b93e91d",
+      "sha256": "e50aab9814ab30647c1bddc95b5c3b1bacc332861e23da59f925d3c79bbd7496"
+    },
+    {
+      "file": "algorithms/initial_17_reflection_exchange_search.py",
+      "source_reference": "Adapted from user-provided autocorrelation optimization approaches",
+      "sha256": "af96489e09db23dd5c99cba79e1b919e9ed23285589b6a8b18b6413bbbf3fef5"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "problem": "SecondAutocorrIneq",
+  "instance": {
+    "id": "main",
+    "sequence_length": "returned by construct_function"
+  },
+  "objective": "C2 = integral((f*f)^2) / (integral(abs(f*f)) * max(abs(f*f)))",
+  "direction": "maximize",
+  "evaluator_return": "list of finite numeric values",
+  "entry_point": "construct_function",
+  "source_count": 15
+}

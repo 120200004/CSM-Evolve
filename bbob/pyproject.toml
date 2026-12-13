@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bbob-csm-agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Cognitive-state-guided optimizer generation on four BBOB functions"
+dependencies = ["coco-experiment==2.8.4", "numpy>=1.25,<3", "requests>=2.31,<3", "scipy>=1.11,<2", "matplotlib>=3.7,<4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

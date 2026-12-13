@@ -1,0 +1,148 @@
+{
+  "experiment_name": "cec2022_10d_csm_evolve",
+  "problems": [
+    {"suite": "CEC2022", "function_id": 1, "function_name": "Zakharov", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 300.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 2, "function_name": "Rosenbrock", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 400.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 3, "function_name": "Schaffer F7", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 600.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 4, "function_name": "Step Rastrigin", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 800.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 5, "function_name": "Levy", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 900.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 6, "function_name": "Hybrid Function 2", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 1800.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 7, "function_name": "Hybrid Function 10", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2000.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 8, "function_name": "Hybrid Function 6", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2200.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 9, "function_name": "Composition Function 1", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2300.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 10, "function_name": "Composition Function 2", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2400.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 11, "function_name": "Composition Function 6", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2600.0, "error_tolerance": 1e-8},
+    {"suite": "CEC2022", "function_id": 12, "function_name": "Composition Function 7", "dimension": 10, "lower_bound": -100.0, "upper_bound": 100.0, "objective_direction": "minimize", "global_optimum": 2700.0, "error_tolerance": 1e-8}
+  ],
+  "framework": {
+    "iterations": 30,
+    "candidate_runs": 10,
+    "candidate_fe_budget": 200000,
+    "library_capacity": 30,
+    "seed_start": 11001,
+    "run_timeout_seconds": 600
+  },
+  "final_evaluation": {
+    "fe_budget": 200000,
+    "runs": 30,
+    "seed_start": 22001,
+    "run_timeout_seconds": 600
+  },
+  "initial_algorithm_names": [
+    "de_rand_1_bin",
+    "de_best_1_bin",
+    "jade_lite",
+    "pso_constriction",
+    "real_coded_ga",
+    "evolution_strategy",
+    "simulated_annealing",
+    "artificial_bee_colony",
+    "grey_wolf_optimizer",
+    "whale_optimization",
+    "continuous_ant_colony",
+    "harmony_search",
+    "coordinate_search",
+    "lshade",
+    "s_lshade_dp"
+  ],
+  "user_guidance_by_function": {
+    "1": {
+      "purpose": "Use Mutation to create a diagnosis-led, independent black-box optimizer with a mechanism distinct from the active F1 library.",
+      "design_preferences": [
+        "When relevant to the diagnosed opportunity, adapt search direction or scale from evaluated population information without prescribing an algorithm family."
+      ],
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface."
+      ]
+    },
+    "2": {
+      "purpose": "Design an independent optimizer for F2. Consider its narrow, curved valley and coordinate coupling when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming it is valley tracking.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume access to the hidden shift or rotation data."
+      ]
+    },
+    "3": {
+      "purpose": "Use Mutation to address the diagnosed nonseparable and oscillatory multimodal behavior while remaining an independent black-box optimizer.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the location or structure of any basin."
+      ]
+    },
+    "4": {
+      "purpose": "Design an independent optimizer for F4. Consider its step-like, multimodal landscape when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume continuity or inspect hidden benchmark data."
+      ]
+    },
+    "5": {
+      "purpose": "Use Mutation to address the diagnosed broad-valley and multimodal behavior while remaining an independent black-box optimizer.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the location of the global basin."
+      ]
+    },
+    "6": {
+      "purpose": "Design an independent optimizer for F6. Consider its heterogeneous hybrid landscape and shuffled variable roles when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden variable grouping or shuffle."
+      ]
+    },
+    "7": {
+      "purpose": "Design an independent optimizer for F7. Consider its heterogeneous hybrid landscape, mixed scales, and coordinate coupling when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden variable grouping or rotation."
+      ]
+    },
+    "8": {
+      "purpose": "Design an independent optimizer for F8. Consider its heterogeneous hybrid landscape and changing local structure when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden variable grouping or shuffle."
+      ]
+    },
+    "9": {
+      "purpose": "Design an independent optimizer for F9. Consider its composition landscape, competing basins, and component transitions when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden component functions, shifts, or rotations."
+      ]
+    },
+    "10": {
+      "purpose": "Design an independent optimizer for F10. Consider its composition landscape, multimodality, basin transitions, and scale changes when relevant to the supplied evidence; identify the actual performance bottleneck from the records rather than assuming a particular failing component.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden component functions or their weights."
+      ]
+    },
+    "11": {
+      "purpose": "Use Mutation to address the diagnosed competing basins and cross-scale robustness while remaining an independent black-box optimizer.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden component functions, shifts, or rotations."
+      ]
+    },
+    "12": {
+      "purpose": "Use Mutation to address the diagnosed heterogeneous basin structure and cross-scale search behavior while remaining an independent black-box optimizer.",
+      "constraints": [
+        "Use only the supplied bounds and black-box evaluation interface; do not assume the hidden component functions, shifts, or rotations."
+      ]
+    }
+  },
+  "llm": {
+    "base_url_env": "ALPHAEVOLVE_BASE_URL",
+    "api_key_env": "ALPHAEVOLVE_API_KEY",
+    "diagnosis_model_env": "ALPHAEVOLVE_PHASE0_MODEL",
+    "strategy_model_env": "ALPHAEVOLVE_PHASE1_MODEL",
+    "code_model_env": "ALPHAEVOLVE_PHASE2_MODEL",
+    "profile_model_env": "ALPHAEVOLVE_PROFILE_MODEL",
+    "default_base_url": "https://ai.ctaigw.cn/v1",
+    "default_diagnosis_model": "deepseek-v4-flash",
+    "default_strategy_model": "deepseek-v4-flash",
+    "default_code_model": "deepseek-v4-flash",
+    "default_profile_model": "deepseek-v4-flash",
+    "enable_thinking": false,
+    "request_settings": {
+      "diagnosis": {"temperature": 0.7, "top_p": 1.0, "max_tokens": 8192, "timeout_seconds": 240},
+      "strategy": {"temperature": 0.7, "top_p": 1.0, "max_tokens": 8192, "timeout_seconds": 360},
+      "code": {"temperature": 0.7, "top_p": 1.0, "max_tokens": 8192, "timeout_seconds": 420},
+      "profile": {"temperature": 0.7, "top_p": 1.0, "max_tokens": 8192, "timeout_seconds": 300},
+      "tracks": {
+        "crossover_parent_recommendation": {"timeout_seconds": 180}
+      }
+    }
+  }
+}

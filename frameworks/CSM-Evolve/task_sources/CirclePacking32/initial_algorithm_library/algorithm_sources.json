@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "problem": "circle_packing_square_32",
+  "algorithms": {
+    "algorithm_count": 15,
+    "algorithms": [
+      "n32_algorithms/initial_01_hexagonal_local_optimization.py",
+      "n32_algorithms/initial_06_hexagonal_scipy_refinement_variant.py",
+      "n32_algorithms/initial_07_hexagonal_voronoi_refinement.py",
+      "n32_algorithms/initial_08_hybrid_hexagonal_neighbor_search.py",
+      "n32_algorithms/initial_10_hexagonal_scipy_search_variant.py",
+      "n32_algorithms/initial_13_boundary_hex_refinement.py",
+      "n32_algorithms/initial_14_adaptive_relaxation.py",
+      "n32_algorithms/initial_15_corner_seed_search.py",
+      "n32_algorithms/initial_16_hybrid_local_search.py",
+      "n32_algorithms/initial_17_density_guided_search.py",
+      "n32_algorithms/initial_18_multistage_penalty.py",
+      "n32_algorithms/initial_19_boundary_radius_lp.py",
+      "n32_algorithms/initial_20_symmetry_search.py",
+      "n32_algorithms/initial_21_hex_restarts.py",
+      "n32_algorithms/initial_22_adaptive_radius_search.py"
+    ]
+  }
+}

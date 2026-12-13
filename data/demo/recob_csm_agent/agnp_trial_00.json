@@ -1,0 +1,485 @@
+{
+  "description": "One suggestion with ten saved initial observations and 32 feasible inputs from steps 11-42 of the saved AgNP trial. Later responses are excluded; this is an interface demonstration, not a performance evaluation.",
+  "source_sha256": "f28140fa84c9d2e12c63def24e0e9d1f1e10f42a72fe4e50cd0dab7d860a1eaa",
+  "seed": 4180748587,
+  "problem": {
+    "task_id": "agnp_reaction_rate",
+    "description": {
+      "task_id": "agnp_reaction_rate",
+      "display_name": "AgNP reaction rate",
+      "dataset": "Evolution_guided_Bayesian_optimization_AgNP_synthesis",
+      "target": "target_reaction_rate",
+      "role": "optimization_objective",
+      "optimization_enabled": true,
+      "objective_direction": "maximize",
+      "model_subdirectory": "agnp_reaction_rate",
+      "external_inputs": [
+        "input_TSC_flow_uL_min",
+        "input_AgNO3_flow_uL_min",
+        "input_PVA_flow_uL_min",
+        "input_seed_flow_uL_min",
+        "input_ascorbic_acid_flow_uL_min"
+      ],
+      "model_inputs": [
+        "input_TSC_flow_uL_min",
+        "input_AgNO3_flow_uL_min",
+        "input_PVA_flow_uL_min",
+        "input_seed_flow_uL_min",
+        "input_ascorbic_acid_flow_uL_min"
+      ],
+      "input_specs": {
+        "input_TSC_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_AgNO3_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_PVA_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_seed_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_ascorbic_acid_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        }
+      },
+      "constraints": [
+        {
+          "type": "agnp_ratios",
+          "columns": [
+            "input_AgNO3_flow_uL_min",
+            "input_ascorbic_acid_flow_uL_min",
+            "input_seed_flow_uL_min"
+          ],
+          "tolerance": 1e-12,
+          "message": "AgNO3/AA must be >= 0.3 and AgNO3/AA + seed/AgNO3 must be >= 2"
+        }
+      ],
+      "notes": [
+        "The source study is three-objective; this packaged task exposes reaction rate only."
+      ]
+    },
+    "search_space": {
+      "inputs": {
+        "input_TSC_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_AgNO3_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_PVA_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_seed_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        },
+        "input_ascorbic_acid_flow_uL_min": {
+          "type": "continuous",
+          "lower": 0.6,
+          "upper": 24.0,
+          "unit": "uL/min"
+        }
+      },
+      "constraints": [
+        {
+          "type": "agnp_ratios",
+          "columns": [
+            "input_AgNO3_flow_uL_min",
+            "input_ascorbic_acid_flow_uL_min",
+            "input_seed_flow_uL_min"
+          ],
+          "tolerance": 1e-12,
+          "message": "AgNO3/AA must be >= 0.3 and AgNO3/AA + seed/AgNO3 must be >= 2"
+        }
+      ],
+      "derived_inputs": {}
+    },
+    "objectives": [
+      {
+        "name": "target_reaction_rate",
+        "direction": "maximize"
+      }
+    ],
+    "protocol": {
+      "interaction": "one suggestion followed by one evaluation",
+      "initial_points": 10,
+      "sequential_evaluations": 100
+    },
+    "candidate_pool": [
+      {
+        "input_TSC_flow_uL_min": 15.225,
+        "input_AgNO3_flow_uL_min": 7.035,
+        "input_PVA_flow_uL_min": 2.355,
+        "input_seed_flow_uL_min": 18.735,
+        "input_ascorbic_acid_flow_uL_min": 22.245
+      },
+      {
+        "input_TSC_flow_uL_min": 5.864999999999999,
+        "input_AgNO3_flow_uL_min": 1.185,
+        "input_PVA_flow_uL_min": 1.185,
+        "input_seed_flow_uL_min": 9.374999999999998,
+        "input_ascorbic_acid_flow_uL_min": 3.95
+      },
+      {
+        "input_TSC_flow_uL_min": 21.685940481335724,
+        "input_AgNO3_flow_uL_min": 2.1351587001960355,
+        "input_PVA_flow_uL_min": 7.111034555203674,
+        "input_seed_flow_uL_min": 23.53504209264639,
+        "input_ascorbic_acid_flow_uL_min": 1.7850398790178263
+      },
+      {
+        "input_TSC_flow_uL_min": 23.428151197023215,
+        "input_AgNO3_flow_uL_min": 22.83217469235133,
+        "input_PVA_flow_uL_min": 8.3321486833135,
+        "input_seed_flow_uL_min": 18.449090280307132,
+        "input_ascorbic_acid_flow_uL_min": 11.991540155894404
+      },
+      {
+        "input_TSC_flow_uL_min": 23.415,
+        "input_AgNO3_flow_uL_min": 21.075,
+        "input_PVA_flow_uL_min": 23.415,
+        "input_seed_flow_uL_min": 22.245,
+        "input_ascorbic_acid_flow_uL_min": 15.225
+      },
+      {
+        "input_TSC_flow_uL_min": 14.054999999999998,
+        "input_AgNO3_flow_uL_min": 7.035,
+        "input_PVA_flow_uL_min": 18.735,
+        "input_seed_flow_uL_min": 23.415,
+        "input_ascorbic_acid_flow_uL_min": 18.735
+      },
+      {
+        "input_TSC_flow_uL_min": 5.864999999999999,
+        "input_AgNO3_flow_uL_min": 17.565,
+        "input_PVA_flow_uL_min": 7.035,
+        "input_seed_flow_uL_min": 18.66193354683747,
+        "input_ascorbic_acid_flow_uL_min": 18.735
+      },
+      {
+        "input_TSC_flow_uL_min": 5.891761351797126,
+        "input_AgNO3_flow_uL_min": 17.622287279685025,
+        "input_PVA_flow_uL_min": 7.012694645014633,
+        "input_seed_flow_uL_min": 18.704342153478457,
+        "input_ascorbic_acid_flow_uL_min": 18.769604462624823
+      },
+      {
+        "input_TSC_flow_uL_min": 4.897630057841003,
+        "input_AgNO3_flow_uL_min": 15.432508049598637,
+        "input_PVA_flow_uL_min": 12.009169378803296,
+        "input_seed_flow_uL_min": 21.92708365529293,
+        "input_ascorbic_acid_flow_uL_min": 19.959167608710455
+      },
+      {
+        "input_TSC_flow_uL_min": 9.374999999999998,
+        "input_AgNO3_flow_uL_min": 23.415,
+        "input_PVA_flow_uL_min": 14.054999999999998,
+        "input_seed_flow_uL_min": 19.286055011303688,
+        "input_ascorbic_acid_flow_uL_min": 19.904999999999998
+      },
+      {
+        "input_TSC_flow_uL_min": 2.7547636622078966,
+        "input_AgNO3_flow_uL_min": 11.91415869985805,
+        "input_PVA_flow_uL_min": 13.553551839065795,
+        "input_seed_flow_uL_min": 17.776291060026615,
+        "input_ascorbic_acid_flow_uL_min": 21.464487216211666
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 16.94682126696012,
+        "input_PVA_flow_uL_min": 13.965914183165808,
+        "input_seed_flow_uL_min": 21.791175607996788,
+        "input_ascorbic_acid_flow_uL_min": 20.500482110919787
+      },
+      {
+        "input_TSC_flow_uL_min": 8.205,
+        "input_AgNO3_flow_uL_min": 9.374999999999998,
+        "input_PVA_flow_uL_min": 17.565,
+        "input_seed_flow_uL_min": 21.075,
+        "input_ascorbic_acid_flow_uL_min": 19.904999999999998
+      },
+      {
+        "input_TSC_flow_uL_min": 1.8203086969561988,
+        "input_AgNO3_flow_uL_min": 14.957814340351904,
+        "input_PVA_flow_uL_min": 6.88540640886693,
+        "input_seed_flow_uL_min": 23.267401287532156,
+        "input_ascorbic_acid_flow_uL_min": 19.411470236893877
+      },
+      {
+        "input_TSC_flow_uL_min": 3.6087281728654013,
+        "input_AgNO3_flow_uL_min": 15.509395129697797,
+        "input_PVA_flow_uL_min": 2.0108243188407133,
+        "input_seed_flow_uL_min": 23.513468406556896,
+        "input_ascorbic_acid_flow_uL_min": 20.486879788050807
+      },
+      {
+        "input_TSC_flow_uL_min": 1.4817750615090812,
+        "input_AgNO3_flow_uL_min": 18.455870030098225,
+        "input_PVA_flow_uL_min": 9.969830209934457,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 14.065942093332174,
+        "input_PVA_flow_uL_min": 5.997650523715674,
+        "input_seed_flow_uL_min": 22.871561516675442,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 4.955872121057308,
+        "input_AgNO3_flow_uL_min": 21.801263528827494,
+        "input_PVA_flow_uL_min": 7.214580492010457,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 22.70544144565499
+      },
+      {
+        "input_TSC_flow_uL_min": 6.032229805981502,
+        "input_AgNO3_flow_uL_min": 12.620774588725771,
+        "input_PVA_flow_uL_min": 9.497600051049229,
+        "input_seed_flow_uL_min": 23.866530290071367,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 1.7213184001306079,
+        "input_AgNO3_flow_uL_min": 19.1066855168409,
+        "input_PVA_flow_uL_min": 10.31059891563722,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 23.81111235781681
+      },
+      {
+        "input_TSC_flow_uL_min": 2.4764477089441157,
+        "input_AgNO3_flow_uL_min": 22.80044286706019,
+        "input_PVA_flow_uL_min": 8.317350475880941,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 14.536773323339537,
+        "input_PVA_flow_uL_min": 10.80614709748625,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 19.452933628356128,
+        "input_PVA_flow_uL_min": 9.084850644512573,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 2.984177606645383,
+        "input_AgNO3_flow_uL_min": 22.76457486682892,
+        "input_PVA_flow_uL_min": 8.349296695544473,
+        "input_seed_flow_uL_min": 23.93640519751372,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 3.5276313895121985,
+        "input_AgNO3_flow_uL_min": 24.0,
+        "input_PVA_flow_uL_min": 16.300043432975976,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 2.091499522905585,
+        "input_AgNO3_flow_uL_min": 24.0,
+        "input_PVA_flow_uL_min": 16.525727327935574,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 5.015367455464381,
+        "input_AgNO3_flow_uL_min": 22.504334021126933,
+        "input_PVA_flow_uL_min": 17.39409556226464,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 21.43433220476678,
+        "input_PVA_flow_uL_min": 21.679335338537555,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 2.044912871847696,
+        "input_AgNO3_flow_uL_min": 24.0,
+        "input_PVA_flow_uL_min": 16.615323287445438,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 2.450833769984111,
+        "input_AgNO3_flow_uL_min": 21.14690679379772,
+        "input_PVA_flow_uL_min": 14.88328761675342,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 0.6,
+        "input_AgNO3_flow_uL_min": 24.0,
+        "input_PVA_flow_uL_min": 12.772124682482584,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      },
+      {
+        "input_TSC_flow_uL_min": 1.3128647882157929,
+        "input_AgNO3_flow_uL_min": 24.0,
+        "input_PVA_flow_uL_min": 23.28975600903085,
+        "input_seed_flow_uL_min": 24.0,
+        "input_ascorbic_acid_flow_uL_min": 24.0
+      }
+    ]
+  },
+  "observations": [
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 10.042034724354744,
+        "input_AgNO3_flow_uL_min": 23.02445270642638,
+        "input_PVA_flow_uL_min": 17.968402914516627,
+        "input_seed_flow_uL_min": 2.914124809764325,
+        "input_ascorbic_acid_flow_uL_min": 2.536244894005358
+      },
+      "y": {
+        "target_reaction_rate": 0.0060927420854568
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 3.1017137138172983,
+        "input_AgNO3_flow_uL_min": 10.104472174867986,
+        "input_PVA_flow_uL_min": 9.976296187005936,
+        "input_seed_flow_uL_min": 21.439015307463706,
+        "input_ascorbic_acid_flow_uL_min": 7.466073525510728
+      },
+      "y": {
+        "target_reaction_rate": 0.0089264251291751
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 5.774336641095577,
+        "input_AgNO3_flow_uL_min": 16.951311592943966,
+        "input_PVA_flow_uL_min": 3.0199280697852373,
+        "input_seed_flow_uL_min": 18.39086882695556,
+        "input_ascorbic_acid_flow_uL_min": 11.077111548185348
+      },
+      "y": {
+        "target_reaction_rate": 0.0124075524508953
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 19.178336809761824,
+        "input_AgNO3_flow_uL_min": 7.450180734694003,
+        "input_PVA_flow_uL_min": 14.972922405973076,
+        "input_seed_flow_uL_min": 11.013465417176484,
+        "input_ascorbic_acid_flow_uL_min": 13.107619246467946
+      },
+      "y": {
+        "target_reaction_rate": 0.0137521782889962
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 6.864557229727506,
+        "input_AgNO3_flow_uL_min": 3.5514499923214315,
+        "input_PVA_flow_uL_min": 18.417826921865345,
+        "input_seed_flow_uL_min": 5.721880731359123,
+        "input_ascorbic_acid_flow_uL_min": 4.683444219455121
+      },
+      "y": {
+        "target_reaction_rate": 0.0057297344319522
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 15.840949307754634,
+        "input_AgNO3_flow_uL_min": 11.608314596302806,
+        "input_PVA_flow_uL_min": 19.891024818643928,
+        "input_seed_flow_uL_min": 20.17085342220962,
+        "input_ascorbic_acid_flow_uL_min": 1.388300364464521
+      },
+      "y": {
+        "target_reaction_rate": 0.0052734473720192
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 20.58929448220879,
+        "input_AgNO3_flow_uL_min": 22.059769960306586,
+        "input_PVA_flow_uL_min": 1.6609496299177406,
+        "input_seed_flow_uL_min": 4.685287423431872,
+        "input_ascorbic_acid_flow_uL_min": 8.522612807527182
+      },
+      "y": {
+        "target_reaction_rate": 0.0088347205892205
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 1.5773406570777295,
+        "input_AgNO3_flow_uL_min": 18.86275356207043,
+        "input_PVA_flow_uL_min": 22.555144420824945,
+        "input_seed_flow_uL_min": 18.026534165628256,
+        "input_ascorbic_acid_flow_uL_min": 14.255563427321611
+      },
+      "y": {
+        "target_reaction_rate": 0.0174932423979043
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 12.799956340715289,
+        "input_AgNO3_flow_uL_min": 16.455795761570332,
+        "input_PVA_flow_uL_min": 16.676588946394624,
+        "input_seed_flow_uL_min": 23.200954644195736,
+        "input_ascorbic_acid_flow_uL_min": 5.089405111782252
+      },
+      "y": {
+        "target_reaction_rate": 0.0062758573330938
+      }
+    },
+    {
+      "x": {
+        "input_TSC_flow_uL_min": 12.008198198117316,
+        "input_AgNO3_flow_uL_min": 15.226137068867684,
+        "input_PVA_flow_uL_min": 21.0681049073115,
+        "input_seed_flow_uL_min": 12.363340158015488,
+        "input_ascorbic_acid_flow_uL_min": 6.52566086668521
+      },
+      "y": {
+        "target_reaction_rate": 0.006917078513652
+      }
+    }
+  ]
+}
