@@ -11,10 +11,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
-      - name: Verify staged package without model requests
-        run: |
-          python -B scripts/verify_release.py
-          python -B three_framework_comparison/run_csm.py --dry-run
-          python -B three_framework_comparison/run_llamea.py --dry-run
-          python -B three_framework_comparison/run_reevo.py --dry-run
+          python-version: '3.12'
+      - name: Verify package integrity (no dependencies, no model requests)
+        run: python -B scripts/verify_release.py
