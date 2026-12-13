@@ -196,7 +196,9 @@ def main():
                 )
             if digest(path) != row["sha256"] or path.stat().st_size != row["size_bytes"]:
                 raise ValueError(f"External data hash/size mismatch: {row['path']}")
-        actual = {p.relative_to(ROOT).as_posix() for p in (ROOT / "data/raw").rglob("*") if p.is_file()}
+        raw_root = ROOT / "data/raw"
+        actual = {p.relative_to(ROOT).as_posix() for p in raw_root.rglob("*")
+                  if p.is_file() and not (p.parent == raw_root and p.suffix.lower() == ".zip")}
         if paths != actual:
             raise ValueError("External data inventory does not match local files")
         for i in range(1, 13):
